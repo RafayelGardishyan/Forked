@@ -1,0 +1,189 @@
+# Forked
+
+A personal project for a **self-hosted personal recipe book**, designed to feel like a clean physical ring-binder recipe notebook on the web.
+
+It is built with Java 21, Javalin, Hibernate, PostgreSQL, JTE, and HTMX. Recipes are publicly readable by anyone with the link, while editing is unlocked for the owner using a Passkey (WebAuthn) on a hidden login page.
+
+## Features
+
+- **Notebook index & A-Z letter tabs:** Minimal main index listing recipes alphabetically with right-edge letter dividers and nested recipe variants (e.g. `Original`, `With honey`, `Sugarfree`).
+- **Skeuomorphic desktop ingredients flap:** Sticky left-side ingredients card on desktop with the instructions column centered, plus a clean inline layout on mobile.
+- **Interactive yield scaling:** Increment/decrement buttons and horizontal click-and-drag yield scrubbing that live-scales both the ingredient list and inline `@ingredient` tooltips.
+- **Rich notebook step editor:** Auto-resizing step rows with `@ingredient` mention autocomplete, partial matching (e.g. `@Bananas` matches `Ripe Bananas`), sentence-aware capitalization, section dividers, drag-and-drop reordering, and clickable step-number toggles for flush-left intro/outro paragraphs.
+- **Metric-first formatting:** Metric-only units with global ingredient history (automatically remembers your last used unit per ingredient), plus automatic formatting and underlining for Celsius temperatures (`180°C`) and durations (`5 minutes`, `10-15 min`, `2 hours`, `1 to 2 days`, `30 seconds`).
+- **Print-ready recipes:** Dedicated Print button and print stylesheet with right-aligned yield and clean page footers.
+- **Zero-password Passkey auth:** First-load setup automatically opens the hidden login page until you register your owner passkey. Afterward, public pages contain no login link and reject all write requests.
+
+## Quick Start (`docker compose up`)
+
+Running the full stack (application + PostgreSQL) takes a single command:
+
+```bash
+docker compose up -d
+```
+
+1. Wait a few seconds for the image to build and PostgreSQL to become healthy.
+2. Open **http://localhost:8080** in your browser.
+   > Use `http://localhost:8080` (not `127.0.0.1`) so your browser allows WebAuthn passkeys over HTTP during local testing.
+3. Because no owner account exists yet, the app automatically redirects to `/login` for **Initial Setup**.
+4. Enter an owner name and register your first passkey (Touch ID, Face ID, Windows Hello, 1Password, YubiKey, etc.).
+5. You are signed in immediately with an `HttpOnly` session cookie and redirected to your recipe book.
+
+To stop the stack (data is preserved in the `recipes_pgdata` Docker volume):
+
+```bash
+docker compose down
+```
+
+## Production Deployment
+
+### 1. Create a `.env` file
+
+Copy the example environment file and edit at least `POSTGRES_PASSWORD`, `WEBAUTHN_RP_ID`, and `WEBAUTHN_ORIGIN`:
+
+```bash
+cp .env.example .env
+```
+
+Example production `.env`:
+
+```dotenv
+PORT=8080
+POSTGRES_DB=recipes
+POSTGRES_USER=recipes
+POSTGRES_PASSWORD=replace-with-a-long-random-password
+
+# Optional: move the hidden login page to a custom path
+LOGIN_PATH=/login
+
+# Strongly recommended behind a reverse proxy
+WEBAUTHN_RP_ID=recipes.example.com
+WEBAUTHN_ORIGIN=https://recipes.example.com
+
+# Optional site branding and print footer
+SITE_TITLE=My Recipes
+SITE_FOOTER_TEXT=Jane Doe
+SITE_FOOTER_URL=https://example.com
+PUBLIC_BASE_URL=https://recipes.example.com
+```
+
+Start or rebuild with:
+
+```bash
+docker compose up -d --build
+```
+
+### 2. Put it behind HTTPS (required for Passkeys)
+
+Browsers require **HTTPS** for WebAuthn passkeys on any host other than `localhost`. Terminate TLS with a reverse proxy such as Caddy, Nginx, or Traefik and forward `Host`, `X-Forwarded-Proto`, and `X-Forwarded-Host`.
+
+#### Caddy example
+
+```caddyfile
+recipes.example.com {
+    reverse_proxy 127.0.0.1:8080
+}
+```
+
+#### Nginx example
+
+```nginx
+server {
+    listen 443 ssl http2;
+    server_name recipes.example.com;
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+}
+```
+
+### 3. Managing Passkeys & Signing In on Other Devices
+
+- Unauthenticated visitors can browse, scale, and print recipes, and never see a login link.
+- To sign in from another browser or device, navigate directly to `https://recipes.example.com/login` (or your configured `LOGIN_PATH`).
+- While signed in, click **Account** on the index page (or visit `LOGIN_PATH`) to register additional device passkeys or sign out.
+- If you ever lose access to all passkeys, clear the `passkey_credentials` and `owner_accounts` tables in PostgreSQL to re-trigger the first-load setup page (your recipes remain untouched).
+
+### 4. Backups & Upgrades
+
+**Backup PostgreSQL:**
+
+```bash
+docker compose exec db pg_dump -U recipes recipes > recipes-backup.sql
+```
+
+**Restore PostgreSQL:**
+
+```bash
+cat recipes-backup.sql | docker compose exec -T db psql -U recipes recipes
+```
+
+**Upgrade:**
+
+```bash
+git pull
+docker compose up -d --build
+```
+
+## Configuration Reference
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `PORT` | `8080` | HTTP port (inside container and host port in `docker-compose.yaml`) |
+| `POSTGRES_DB` | `recipes` | PostgreSQL database name (used by Docker Compose) |
+| `POSTGRES_USER` | `recipes` | PostgreSQL user (used by Docker Compose) |
+| `POSTGRES_PASSWORD` | `recipes` | PostgreSQL password (change in production) |
+| `DB_URL` | `jdbc:postgresql://localhost:5432/recipes` | JDBC URL when running outside Docker Compose |
+| `DB_USER` | `recipes` | Database username when running outside Docker Compose |
+| `DB_PASSWORD` | `recipes` | Database password when running outside Docker Compose |
+| `DB_DDL_AUTO` | `update` | Hibernate schema management mode |
+| `LOGIN_PATH` | `/login` | Hidden path for initial setup, passkey sign-in, and account management |
+| `WEBAUTHN_RP_ID` | *(derived from Host)* | WebAuthn Relying Party ID (domain without scheme or port) |
+| `WEBAUTHN_ORIGIN` | *(derived from scheme + Host)* | Expected WebAuthn origin (e.g. `https://recipes.example.com`) |
+| `SITE_TITLE` | `Recipes` | Browser tab title and fallback print footer label |
+| `SITE_FOOTER_TEXT` | *(empty)* | Optional copyright/footer text shown at the bottom of pages |
+| `SITE_FOOTER_URL` | *(empty)* | Optional URL wrapping `SITE_FOOTER_TEXT` |
+| `PUBLIC_BASE_URL` | *(empty)* | Optional base URL printed in the bottom-right corner of printed recipes |
+
+## Local Development (Without Building a Docker Image)
+
+Requirements: Java 21+ and Docker (for PostgreSQL).
+
+Start a local PostgreSQL container:
+
+```bash
+docker run -d --name recipes-dev-db \
+  -e POSTGRES_DB=recipes \
+  -e POSTGRES_USER=recipes \
+  -e POSTGRES_PASSWORD=recipes \
+  -p 127.0.0.1:5432:5432 \
+  postgres:16-alpine
+```
+
+Run the application locally with Gradle:
+
+```bash
+./gradlew run
+```
+
+Run the automated test suite (uses an in-memory H2 database and tests the full WebAuthn EC P-256 registration/login flow):
+
+```bash
+./gradlew test
+```
+
+## Architecture & Security Notes
+
+- **Single-owner model:** Once the first passkey is registered, public registration endpoints return `403 Forbidden`. Additional passkeys can only be registered while authenticated.
+- **Session security:** Session cookies are 256-bit random tokens stored as SHA-256 hashes in PostgreSQL (`auth_sessions`) with `HttpOnly`, `SameSite=Lax`, 30-day expiry, and `Secure` automatically enabled over HTTPS.
+- **HTTP headers:** Responses include `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and `Referrer-Policy: same-origin`.
+- **Health endpoint:** `GET /api/health` returns `{"status":"ok","canEdit":false}` for container and reverse-proxy health checks.
+
+## License
+
+GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See [LICENSE](LICENSE).

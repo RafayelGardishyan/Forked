@@ -1,0 +1,16 @@
+# Build outputs
+.gradle/
+build/
+out/
+
+# Local environment secrets
+.env
+
+# IDEs & OS files
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.DS_Store
+Thumbs.db
