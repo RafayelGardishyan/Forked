@@ -41,7 +41,9 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
         @if(canEdit)
             <div class="title-actions">
-                <a class="btn btn-ghost" href="${loginPath}">Account</a>
+                @if(loginPath != null && !loginPath.isBlank())
+                    <a class="btn btn-ghost" href="${loginPath}">Account</a>
+                @endif
                 <a class="btn"
                    href="/recipes/new"
                    hx-get="/recipes/new"

@@ -108,7 +108,7 @@ public class JavalinApp {
 
         // First-load setup gate: open the hidden login/setup page automatically until an owner passkey exists
         app.before(ctx -> {
-            if (!"GET".equalsIgnoreCase(ctx.method().name())) {
+            if (accessControl.isDemoMode() || !"GET".equalsIgnoreCase(ctx.method().name())) {
                 return;
             }
             String reqPath = ctx.path();

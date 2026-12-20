@@ -39,20 +39,33 @@ public final class AccessControl {
     private static final int SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 
     private final String loginPath;
+    private final boolean demoMode;
 
     public AccessControl(String loginPath) {
+        this(loginPath, false);
+    }
+
+    public AccessControl(String loginPath, boolean demoMode) {
         this.loginPath = normalizeLoginPath(loginPath);
+        this.demoMode = demoMode;
     }
 
     public static AccessControl fromEnv() {
-        return new AccessControl(System.getenv("LOGIN_PATH"));
+        return new AccessControl(System.getenv("LOGIN_PATH"), forked.DemoMode.isEnabled());
     }
 
     public String loginPath() {
         return loginPath;
     }
 
+    public boolean isDemoMode() {
+        return demoMode;
+    }
+
     public Optional<OwnerAccount> authenticatedOwner(Context ctx) {
+        if (demoMode) {
+            return Optional.empty();
+        }
         if (Boolean.TRUE.equals(ctx.attribute(REQUEST_CHECKED_ATTR))) {
             return Optional.ofNullable(ctx.attribute(REQUEST_ACCOUNT_ATTR));
         }
@@ -64,7 +77,7 @@ public final class AccessControl {
     }
 
     public boolean canEdit(Context ctx) {
-        return authenticatedOwner(ctx).isPresent();
+        return demoMode || authenticatedOwner(ctx).isPresent();
     }
 
     public void requireWriteAccess(Context ctx) {

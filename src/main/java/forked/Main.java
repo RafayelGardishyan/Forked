@@ -31,15 +31,24 @@ public class Main {
     public static void main(String[] args) {
         int port = JavalinApp.parseEnvPort("PORT", 8080);
         AccessControl accessControl = AccessControl.fromEnv();
+        if (accessControl.isDemoMode()) {
+            DemoMode.seedAndScheduleReset();
+        }
         var app = JavalinApp.create(accessControl, new PasskeyService()).start(port);
 
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             log.info("Shutting down recipe notebook...");
+            DemoMode.shutdown();
             app.stop();
             AppHibernateSessionFactory.setSessionFactory(null);
         }, "shutdown-hook"));
 
-        log.info("Recipe notebook running on http://localhost:{} (hidden passkey login: {})",
-                app.port(), accessControl.loginPath());
+        if (accessControl.isDemoMode()) {
+            log.info("Recipe notebook DEMO running on http://localhost:{} (open editing, resets every {} min)",
+                    app.port(), DemoMode.resetIntervalMinutes());
+        } else {
+            log.info("Recipe notebook running on http://localhost:{} (hidden passkey login: {})",
+                    app.port(), accessControl.loginPath());
+        }
     }
 }

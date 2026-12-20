@@ -548,6 +548,67 @@ class RecipeAppTest {
         assertEquals("ripe bananas", mentions.get(3).text());
     }
 
+    @Test
+    void demoModeEnablesOpenEditingSeedsGranolaBarsAndResetsData() throws Exception {
+        Javalin demoApp = JavalinApp.create(new AccessControl("/login", true), new PasskeyService()).start(0);
+        try {
+            DemoMode.resetAndSeedNow();
+            int demoPort = demoApp.port();
+
+            // Home page opens directly (no /login redirect), shows demo banner + "+ New Recipe", no Account link
+            HttpResponse<String> home = client.send(
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + demoPort + "/")).GET().build(),
+                    HttpResponse.BodyHandlers.ofString()
+            );
+            assertEquals(200, home.statusCode());
+            assertTrue(home.body().contains("Live Demo"));
+            assertTrue(home.body().contains("+ New Recipe"));
+            assertTrue(home.body().contains("Granola Bars"));
+            assertTrue(home.body().contains("Sugarfree, with banana"));
+            assertFalse(home.body().contains("href=\"/login\""));
+
+            // /login redirects to / and /auth/* is disabled in demo mode
+            HttpResponse<String> loginResp = client.send(
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + demoPort + "/login")).GET().build(),
+                    HttpResponse.BodyHandlers.ofString()
+            );
+            assertEquals(302, loginResp.statusCode());
+            assertEquals(403, client.send(
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + demoPort + "/auth/register/options"))
+                            .header("Content-Type", "application/json")
+                            .POST(HttpRequest.BodyPublishers.ofString("{}"))
+                            .build(),
+                    HttpResponse.BodyHandlers.ofString()
+            ).statusCode());
+
+            // Unauthenticated visitor can create a recipe, and DemoMode.resetAndSeedNow() restores clean state
+            String createForm = formBody(List.of(
+                    Map.entry("name", "Visitor Test Soup"),
+                    Map.entry("basePortions", "2"),
+                    Map.entry("portionType", "PORTION"),
+                    Map.entry("ingredientName", "Water"),
+                    Map.entry("ingredientAmount", "500"),
+                    Map.entry("ingredientUnit", "MILLILITERS"),
+                    Map.entry("stepInstruction", "Boil @Water.")
+            ));
+            assertEquals(201, client.send(
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + demoPort + "/recipes"))
+                            .header("Content-Type", "application/x-www-form-urlencoded")
+                            .header("HX-Request", "true")
+                            .POST(HttpRequest.BodyPublishers.ofString(createForm))
+                            .build(),
+                    HttpResponse.BodyHandlers.ofString()
+            ).statusCode());
+            assertFalse(RecipeRepository.findAll("Visitor Test Soup").isEmpty());
+
+            DemoMode.resetAndSeedNow();
+            assertTrue(RecipeRepository.findAll("Visitor Test Soup").isEmpty());
+            assertFalse(RecipeRepository.findAll("Granola Bars").isEmpty());
+        } finally {
+            demoApp.stop();
+        }
+    }
+
     private String registerPasskey(VirtualPasskey key, String username, String label, String existingCookie) throws Exception {
         Map<String, Object> optBody = new LinkedHashMap<>();
         if (username != null) {

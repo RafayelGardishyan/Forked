@@ -18,6 +18,7 @@
 
 package forked.handlers;
 
+import forked.DemoMode;
 import forked.RecipeRepository;
 import forked.models.IngredientItem;
 import forked.models.Recipe;
@@ -95,7 +96,7 @@ public class RecipeHandler {
                 selectedLetter,
                 populatedLetters,
                 accessControl.canEdit(ctx),
-                accessControl.loginPath(),
+                effectiveLoginPath(),
                 indexView,
                 null,
                 null
@@ -131,7 +132,7 @@ public class RecipeHandler {
                 activeLetter,
                 populatedLetters,
                 accessControl.canEdit(ctx),
-                accessControl.loginPath(),
+                effectiveLoginPath(),
                 null,
                 new RecipeDetailModel(recipe, portions),
                 null
@@ -157,7 +158,7 @@ public class RecipeHandler {
                 null,
                 populatedLetters,
                 true,
-                accessControl.loginPath(),
+                effectiveLoginPath(),
                 null,
                 null,
                 RecipeFormModel.emptyNew()
@@ -179,7 +180,7 @@ public class RecipeHandler {
                 activeLetter,
                 populatedLetters,
                 true,
-                accessControl.loginPath(),
+                effectiveLoginPath(),
                 null,
                 null,
                 RecipeFormModel.fromRecipe(recipe)
@@ -201,7 +202,7 @@ public class RecipeHandler {
                 activeLetter,
                 populatedLetters,
                 true,
-                accessControl.loginPath(),
+                effectiveLoginPath(),
                 null,
                 null,
                 RecipeFormModel.forkFrom(source)
@@ -237,6 +238,23 @@ public class RecipeHandler {
             return;
         }
 
+        if (accessControl.isDemoMode() && RecipeRepository.findAll(null).size() >= DemoMode.MAX_RECIPES) {
+            Set<Character> populatedLetters = RecipeViewModels.computePopulatedLetters(RecipeRepository.findAll(null));
+            RecipeFormModel limitForm = new RecipeFormModel(
+                    null, null, false, null,
+                    ctx.formParam("name"), ctx.formParam("variant"),
+                    2, Recipe.PortionType.PORTION,
+                    List.of(IngredientFormRow.emptyItem()), List.of(StepFormRow.emptyStep()),
+                    "Demo limit reached (" + DemoMode.MAX_RECIPES + " recipes). Delete a recipe or wait for the next reset."
+            );
+            NotebookShellModel shell = new NotebookShellModel(
+                    ViewKind.FORM, null, populatedLetters, true, effectiveLoginPath(), null, null, limitForm
+            );
+            ctx.status(HttpStatus.UNPROCESSABLE_CONTENT);
+            renderShellOrPage(ctx, shell);
+            return;
+        }
+
         ParsedForm parsed = parseForm(ctx, null, null);
         if (parsed.errorForm() != null) {
             Set<Character> populatedLetters = RecipeViewModels.computePopulatedLetters(RecipeRepository.findAll(null));
@@ -245,7 +263,7 @@ public class RecipeHandler {
                     null,
                     populatedLetters,
                     true,
-                    accessControl.loginPath(),
+                    effectiveLoginPath(),
                     null,
                     null,
                     parsed.errorForm()
@@ -268,7 +286,7 @@ public class RecipeHandler {
                     activeLetter,
                     populatedLetters,
                     true,
-                    accessControl.loginPath(),
+                    effectiveLoginPath(),
                     null,
                     new RecipeDetailModel(created, created.effectiveBasePortions()),
                     null
@@ -281,6 +299,12 @@ public class RecipeHandler {
 
     public void createJson(Context ctx) {
         accessControl.requireWriteAccess(ctx);
+        if (accessControl.isDemoMode() && RecipeRepository.findAll(null).size() >= DemoMode.MAX_RECIPES) {
+            ctx.status(HttpStatus.BAD_REQUEST).json(Map.of(
+                    "error", "Demo limit reached (" + DemoMode.MAX_RECIPES + " recipes)."
+            ));
+            return;
+        }
         Recipe incoming = ctx.bodyAsClass(Recipe.class);
         if (incoming.getName() == null || incoming.getName().isBlank()) {
             ctx.status(HttpStatus.BAD_REQUEST).json(Map.of("error", "Recipe name is required"));
@@ -320,7 +344,7 @@ public class RecipeHandler {
                     null,
                     populatedLetters,
                     true,
-                    accessControl.loginPath(),
+                    effectiveLoginPath(),
                     null,
                     null,
                     parsed.errorForm()
@@ -345,7 +369,7 @@ public class RecipeHandler {
                     activeLetter,
                     populatedLetters,
                     true,
-                    accessControl.loginPath(),
+                    effectiveLoginPath(),
                     null,
                     new RecipeDetailModel(updated, updated.effectiveBasePortions()),
                     null
@@ -580,6 +604,10 @@ public class RecipeHandler {
         } catch (NumberFormatException e) {
             return fallback;
         }
+    }
+
+    private String effectiveLoginPath() {
+        return accessControl.isDemoMode() ? "" : accessControl.loginPath();
     }
 
     private static boolean isHtmx(Context ctx) {

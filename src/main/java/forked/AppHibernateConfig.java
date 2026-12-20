@@ -42,12 +42,22 @@ public class AppHibernateConfig {
     public static Configuration configuration(Properties overrides) {
         var configuration = new Configuration();
         var settings = new Properties();
-        settings.put(AvailableSettings.JAKARTA_JDBC_DRIVER, env("DB_DRIVER", "org.postgresql.Driver"));
-        settings.put(AvailableSettings.JAKARTA_JDBC_URL, env("DB_URL", "jdbc:postgresql://localhost:5432/recipes"));
-        settings.put(AvailableSettings.JAKARTA_JDBC_USER, env("DB_USER", "recipes"));
-        settings.put(AvailableSettings.JAKARTA_JDBC_PASSWORD, env("DB_PASSWORD", "recipes"));
+        boolean demoInMemory = DemoMode.isEnabled() && (System.getenv("DB_URL") == null || System.getenv("DB_URL").isBlank());
+        if (demoInMemory) {
+            settings.put(AvailableSettings.JAKARTA_JDBC_DRIVER, "org.h2.Driver");
+            settings.put(AvailableSettings.JAKARTA_JDBC_URL,
+                    "jdbc:h2:mem:forked_demo;MODE=PostgreSQL;DB_CLOSE_DELAY=-1");
+            settings.put(AvailableSettings.JAKARTA_JDBC_USER, "sa");
+            settings.put(AvailableSettings.JAKARTA_JDBC_PASSWORD, "");
+            settings.put(AvailableSettings.HBM2DDL_AUTO, "create-drop");
+        } else {
+            settings.put(AvailableSettings.JAKARTA_JDBC_DRIVER, env("DB_DRIVER", "org.postgresql.Driver"));
+            settings.put(AvailableSettings.JAKARTA_JDBC_URL, env("DB_URL", "jdbc:postgresql://localhost:5432/recipes"));
+            settings.put(AvailableSettings.JAKARTA_JDBC_USER, env("DB_USER", "recipes"));
+            settings.put(AvailableSettings.JAKARTA_JDBC_PASSWORD, env("DB_PASSWORD", "recipes"));
+            settings.put(AvailableSettings.HBM2DDL_AUTO, env("DB_DDL_AUTO", "update"));
+        }
         settings.put(AvailableSettings.HIGHLIGHT_SQL, env("DB_HIGHLIGHT_SQL", "false"));
-        settings.put(AvailableSettings.HBM2DDL_AUTO, env("DB_DDL_AUTO", "update"));
         settings.putAll(overrides);
 
         configuration.setProperties(settings);

@@ -66,12 +66,12 @@ dependencies {
     compileOnly("org.projectlombok:lombok:$lombokVersion")
     annotationProcessor("org.projectlombok:lombok:$lombokVersion")
     implementation("org.postgresql:postgresql:$postgresqlVersion")
+    implementation("com.h2database:h2:$h2Version")
     implementation("org.hibernate.orm:hibernate-core:$hibernateVersion")
     annotationProcessor("org.hibernate.orm:hibernate-jpamodelgen:$hibernateVersion")
     testImplementation(platform("org.junit:junit-bom:$junitVersion"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
-    testImplementation("com.h2database:h2:$h2Version")
 }
 
 val generateJte = tasks.register("generateJte") {

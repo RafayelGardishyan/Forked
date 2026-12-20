@@ -70,6 +70,14 @@ public final class RecipeViewModels {
             RecipeDetailModel detailView,
             RecipeFormModel formView
     ) {
+        public boolean demoMode() {
+            return loginPath == null || loginPath.isBlank();
+        }
+
+        public int demoResetMinutes() {
+            return forked.DemoMode.resetIntervalMinutes();
+        }
+
         public String siteTitle() {
             String env = System.getenv("SITE_TITLE");
             return (env == null || env.isBlank()) ? "Recipes" : env.trim();

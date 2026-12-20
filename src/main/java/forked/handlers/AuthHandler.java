@@ -24,6 +24,7 @@ import forked.models.PasskeyCredential;
 import forked.security.AccessControl;
 import forked.security.PasskeyService;
 import io.javalin.http.Context;
+import io.javalin.http.ForbiddenResponse;
 import io.javalin.http.HttpStatus;
 
 import java.util.List;
@@ -55,6 +56,10 @@ public class AuthHandler {
     }
 
     public void loginPage(Context ctx) {
+        if (accessControl.isDemoMode()) {
+            ctx.redirect("/");
+            return;
+        }
         boolean hasAccount = AuthRepository.hasAnyAccount();
         Optional<OwnerAccount> owner = accessControl.authenticatedOwner(ctx);
         List<PasskeyCredential> creds = owner.isPresent()
@@ -71,6 +76,7 @@ public class AuthHandler {
     }
 
     public void registerOptions(Context ctx) {
+        rejectInDemoMode();
         RegisterOptionsRequest req = new RegisterOptionsRequest(null, null, null);
         if (ctx.body() != null && !ctx.body().isBlank()) {
             req = ctx.bodyAsClass(RegisterOptionsRequest.class);
@@ -87,6 +93,7 @@ public class AuthHandler {
     }
 
     public void registerVerify(Context ctx) {
+        rejectInDemoMode();
         var payload = ctx.bodyAsClass(PasskeyService.RegistrationVerifyPayload.class);
         Optional<OwnerAccount> currentOwner = accessControl.authenticatedOwner(ctx);
         OwnerAccount account = passkeyService.finishRegistration(currentOwner, payload);
@@ -103,10 +110,12 @@ public class AuthHandler {
     }
 
     public void loginOptions(Context ctx) {
+        rejectInDemoMode();
         ctx.json(passkeyService.beginLogin(ctx));
     }
 
     public void loginVerify(Context ctx) {
+        rejectInDemoMode();
         var payload = ctx.bodyAsClass(PasskeyService.LoginVerifyPayload.class);
         OwnerAccount account = passkeyService.finishLogin(payload);
         String token = AuthRepository.createSession(account.getId());
@@ -126,6 +135,12 @@ public class AuthHandler {
             ctx.status(HttpStatus.NO_CONTENT);
         } else {
             ctx.redirect("/");
+        }
+    }
+
+    private void rejectInDemoMode() {
+        if (accessControl.isDemoMode()) {
+            throw new ForbiddenResponse("Passkey authentication is disabled in demo mode.");
         }
     }
 }
