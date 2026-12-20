@@ -1464,7 +1464,32 @@ body {
         break-inside: avoid;
         page-break-inside: avoid;
     }
-    /* Firefox does not yet support @page margin boxes; Gecko anchors position:fixed footers cleanly to each physical page */
+    /* Safari / WebKit (macOS Safari and all iOS/iPadOS browsers, including Firefox/Chrome on iPad)
+       do not support @page margin boxes, and WebKit misplaces position:fixed in print.
+       Render a clean static footer at the end of the recipe so it always appears and never cuts across text. */
+    @supports (-webkit-touch-callout: none) or ((hanging-punctuation: first) and (font: -apple-system-body)) {
+        .print-footer {
+            display: flex !important;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 1rem;
+            position: static !important;
+            margin-top: 1.75rem;
+            padding-top: 0.5rem;
+            border-top: 1px solid var(--rule);
+            background: transparent;
+            font-family: var(--font-body);
+            font-size: 0.78rem;
+            color: var(--ink-muted);
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+        .print-footer a {
+            color: inherit;
+            text-decoration: none;
+        }
+    }
+    /* Desktop Firefox (Gecko) does not yet support @page margin boxes; Gecko anchors position:fixed footers cleanly to each physical page */
     @supports (-moz-appearance: none) {
         body {
             padding-bottom: 12mm !important;
