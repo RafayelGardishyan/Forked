@@ -50,6 +50,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
         </nav>
     </div>
 
+    <style>$unsafe{shell.printPageStyle()}</style>
     <footer class="print-footer">
         @if(!shell.footerText().isEmpty())
             @if(!shell.footerUrl().isEmpty())

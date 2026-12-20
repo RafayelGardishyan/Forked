@@ -118,6 +118,63 @@ public final class RecipeViewModels {
             return url.replaceFirst("^https?://", "");
         }
 
+        public String printFooterLeftText() {
+            int year = java.time.Year.now().getValue();
+            if (!footerText().isEmpty()) {
+                return "\u00A9 " + footerText() + " " + year;
+            }
+            return "Created by Rafayel Gardishyan";
+        }
+
+        public String printPageStyle() {
+            String left = escapeCssString(printFooterLeftText());
+            String right = publicBaseUrl().isEmpty() ? "" : escapeCssString(publicPageDisplayUrl());
+            return """
+                    @page {
+                      margin: 14mm 14mm 20mm 14mm;
+                      @bottom-left {
+                        content: "%s";
+                        font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+                        font-size: 8pt;
+                        color: #6b655c;
+                        vertical-align: top;
+                        padding-top: 3mm;
+                        border-top: 0.5pt solid #d8d0be;
+                        margin-bottom: 6mm;
+                      }
+                      @bottom-center {
+                        content: "";
+                        vertical-align: top;
+                        padding-top: 3mm;
+                        border-top: 0.5pt solid #d8d0be;
+                        margin-bottom: 6mm;
+                      }
+                      @bottom-right {
+                        content: "%s";
+                        font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+                        font-size: 8pt;
+                        color: #6b655c;
+                        vertical-align: top;
+                        padding-top: 3mm;
+                        border-top: 0.5pt solid #d8d0be;
+                        margin-bottom: 6mm;
+                      }
+                    }""".formatted(left, right);
+        }
+
+        private static String escapeCssString(String raw) {
+            if (raw == null) {
+                return "";
+            }
+            return raw
+                    .replace("\\", "\\\\")
+                    .replace("\"", "\\\"")
+                    .replace("<", "")
+                    .replace(">", "")
+                    .replace("\r", " ")
+                    .replace("\n", " ");
+        }
+
         public String pageTitle() {
             String title = siteTitle();
             return switch (kind) {

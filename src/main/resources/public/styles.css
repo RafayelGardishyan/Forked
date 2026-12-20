@@ -1323,69 +1323,102 @@ body {
     display: none;
 }
 
-@page {
-    margin: 14mm 14mm 18mm 14mm;
-}
-
 @media print {
+    html,
     body {
-        background: #ffffff;
-        padding-bottom: 2rem;
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
     }
     .tab-rail,
     .sheet-topbar,
     .portion-btn,
     .portion-reset,
-    .site-footer {
+    .site-footer,
+    .site-footer-demo,
+    .ingredient-mention::after,
+    .print-footer {
         display: none !important;
     }
+    /* Force pure block flow on all multi-page wrappers so Safari (macOS/iOS/iPadOS) and Firefox never produce a blank first page */
     .desk,
-    .desk:has(.notebook--detail) {
-        max-width: 100%;
-        padding: 0;
+    .desk:has(.notebook--detail),
+    .notebook,
+    .notebook-spread,
+    .notebook-sheet,
+    .recipe-flap-layout,
+    .recipe-main-col,
+    .preparation-flow,
+    .index-directory {
+        display: block !important;
+        position: static !important;
+        width: 100% !important;
+        max-width: none !important;
+        min-width: 0 !important;
+        height: auto !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: transparent !important;
+        overflow: visible !important;
+        float: none !important;
     }
-    .recipe-flap-layout {
-        display: block;
+    .sheet-header {
+        margin-bottom: 1.15rem !important;
+        break-after: avoid;
+        page-break-after: avoid;
     }
     .ingredients-flap {
-        position: static;
-        width: 100%;
-        margin: 0 0 1.35rem 0;
-        border: 1px solid var(--border);
-        box-shadow: none;
-        background: transparent;
+        display: block !important;
+        position: static !important;
+        top: auto !important;
+        width: 100% !important;
+        margin: 0 0 1.25rem 0 !important;
+        border: 1px solid var(--border) !important;
+        box-shadow: none !important;
+        background: transparent !important;
     }
     .ingredients-flap-body {
-        padding: 1rem 1.25rem 1.05rem !important;
+        padding: 0.9rem 1.15rem 0.95rem !important;
     }
     .ingredients-header {
-        display: flex;
+        display: flex !important;
         align-items: baseline;
         justify-content: space-between;
         gap: 1rem;
         padding-bottom: 0.45rem;
         margin-bottom: 0.4rem;
         border-bottom: 1px solid var(--border);
+        break-after: avoid;
+        page-break-after: avoid;
     }
     .ingredients-header .section-heading {
-        margin: 0;
-        padding: 0;
-        border-bottom: none;
-        font-size: 1.15rem;
+        margin: 0 !important;
+        padding: 0 !important;
+        border-bottom: none !important;
+        font-size: 1.15rem !important;
     }
     .ingredients-header .portion-control {
-        margin: 0;
-        max-width: none;
+        margin: 0 !important;
+        max-width: none !important;
     }
     .ingredients-header .portion-bar {
-        display: inline-flex;
-        width: auto;
-        border: none;
-        background: transparent;
-        margin: 0;
+        display: inline-flex !important;
+        width: auto !important;
+        border: none !important;
+        background: transparent !important;
+        margin: 0 !important;
     }
     .ingredients-header .portion-count {
-        padding: 0;
+        padding: 0 !important;
         font-family: var(--font-title);
         font-style: italic;
         font-weight: 400;
@@ -1393,35 +1426,68 @@ body {
         color: var(--ink-muted);
     }
     .ingredient-list {
-        border-top: none;
+        border-top: none !important;
+    }
+    .ingredient-section-heading,
+    .prep-section-heading,
+    .section-heading {
+        break-after: avoid;
+        page-break-after: avoid;
     }
     .ingredient-item {
-        padding: 0.5rem 0;
+        padding: 0.45rem 0;
+        break-inside: avoid;
+        page-break-inside: avoid;
     }
-    .notebook-sheet {
-        border: none;
-        box-shadow: none;
-        padding: 0;
-        min-height: auto;
+    .preparation-flow > * + * {
+        margin-top: 0.7rem;
     }
-    .print-footer {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 1rem;
-        position: fixed;
-        bottom: 0;
+    .prep-section-heading {
+        margin-top: 1.05rem;
+    }
+    .prep-section-heading:first-child {
+        margin-top: 0;
+    }
+    .prep-step {
+        display: block !important;
+        position: relative;
+        padding-left: 1.9rem;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+    .prep-step-num {
+        position: absolute;
         left: 0;
-        right: 0;
-        padding-top: 0.45rem;
-        border-top: 1px solid var(--rule);
-        background: #ffffff;
-        font-family: var(--font-body);
-        font-size: 0.78rem;
-        color: var(--ink-muted);
+        top: 0;
     }
-    .print-footer a {
-        color: inherit;
-        text-decoration: none;
+    .prep-paragraph {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+    /* Firefox does not yet support @page margin boxes; Gecko anchors position:fixed footers cleanly to each physical page */
+    @supports (-moz-appearance: none) {
+        body {
+            padding-bottom: 12mm !important;
+        }
+        .print-footer {
+            display: flex !important;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 1rem;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding-top: 0.45rem;
+            border-top: 1px solid var(--rule);
+            background: #ffffff;
+            font-family: var(--font-body);
+            font-size: 0.78rem;
+            color: var(--ink-muted);
+        }
+        .print-footer a {
+            color: inherit;
+            text-decoration: none;
+        }
     }
 }
