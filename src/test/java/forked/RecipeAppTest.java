@@ -338,9 +338,17 @@ class RecipeAppTest {
         assertTrue(publicDetail.body().contains("data-amount=\"250 g\">flour</span>"));
         assertTrue(publicDetail.body().contains("class=\"print-footer\""));
         assertTrue(publicDetail.body().contains("onclick=\"window.print()\""));
+        assertTrue(publicDetail.body().contains("data-unit-system=\"imperial\""));
         assertTrue(publicDetail.body().contains("data-yield-scrub"));
         assertFalse(publicDetail.body().contains("hx-delete=\"/recipes/"));
         assertFalse(publicDetail.body().contains("/edit\""));
+
+        HttpResponse<String> converterJs = client.send(
+                HttpRequest.newBuilder(uri("/unit-converter.js")).GET().build(),
+                HttpResponse.BodyHandlers.ofString()
+        );
+        assertEquals(200, converterJs.statusCode());
+        assertTrue(converterJs.body().contains("ForkedUnits"));
 
         // Public HTMX portion scaling works and updates mention tooltips
         HttpResponse<String> scaledResp = client.send(

@@ -70,6 +70,11 @@ body {
 
 .site-footer {
     margin-top: 1.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem 0.6rem;
     text-align: center;
     font-size: 0.82rem;
     color: var(--ink-muted);
@@ -83,6 +88,39 @@ body {
 
 .site-footer a:hover {
     color: var(--accent);
+}
+
+.footer-sep,
+.unit-toggle-slash {
+    color: var(--border-strong);
+}
+
+.unit-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.unit-toggle-btn {
+    border: none;
+    background: transparent;
+    padding: 0.1rem 0.25rem;
+    font-family: var(--font-body);
+    font-size: 0.82rem;
+    color: var(--ink-muted);
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.unit-toggle-btn:hover {
+    color: var(--accent);
+}
+
+.unit-toggle-btn.is-active {
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
 }
 
 @media print {

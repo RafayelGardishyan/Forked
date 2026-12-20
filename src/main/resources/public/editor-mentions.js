@@ -748,8 +748,13 @@
             }
             const formatted = formatScaledJs(baseAmt, state.basePortions, nextPortions);
             const unit = formatted === "1" ? (qtyEl.dataset.unitSingular || "") : (qtyEl.dataset.unitPlural || "");
-            qtyEl.textContent = unit ? formatted + " " + unit : formatted;
+            const metricText = unit ? formatted + " " + unit : formatted;
+            qtyEl.dataset.metricText = metricText;
+            qtyEl.textContent = metricText;
         });
+        if (window.ForkedUnits) {
+            window.ForkedUnits.applyToRoot(state.sectionEl);
+        }
     }
 
     document.addEventListener("pointerdown", (e) => {
