@@ -561,7 +561,7 @@ class RecipeAppTest {
                     HttpResponse.BodyHandlers.ofString()
             );
             assertEquals(200, home.statusCode());
-            assertTrue(home.body().contains("Live Demo"));
+            assertTrue(home.body().contains("Demo site, data resets every 5 minutes"));
             assertTrue(home.body().contains("+ New Recipe"));
             assertTrue(home.body().contains("Granola Bars"));
             assertTrue(home.body().contains("Sugarfree, with banana"));

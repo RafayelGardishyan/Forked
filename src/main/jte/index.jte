@@ -27,18 +27,13 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=PT+Serif:ital,wght@0,400;0,700;1,400&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/styles.css?v=14">
+    <link rel="stylesheet" href="/styles.css?v=15">
     <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
     <script src="/unit-converter.js?v=1" defer></script>
     <script src="/editor-mentions.js?v=11" defer></script>
 </head>
 <body>
 <main class="desk">
-    @if(shell.demoMode())
-        <div class="demo-banner" role="status">
-            <strong>Live Demo</strong> &middot; Feel free to add, edit, fork, or delete recipes. Data resets every ${shell.demoResetMinutes()} minutes.
-        </div>
-    @endif
     @template.notebookShell(shell = shell)
     <footer class="site-footer">
         <span>
@@ -57,6 +52,9 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
             <button type="button" class="unit-toggle-btn" data-unit-system="imperial" aria-pressed="false">Imperial (&deg;F)</button>
         </span>
     </footer>
+    @if(shell.demoMode())
+        <footer class="site-footer-demo">Demo site, data resets every ${shell.demoResetMinutes()} minutes</footer>
+    @endif
 </main>
 </body>
 </html>
