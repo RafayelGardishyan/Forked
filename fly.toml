@@ -15,7 +15,7 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 app = "forked-demo"
-primary_region = "ams"
+primary_region = "fra"
 
 [build]
 

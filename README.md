@@ -6,6 +6,8 @@
 
 A personal project for a **self-hosted personal recipe book**, designed to feel like a clean physical ring-binder recipe notebook on the web.
 
+**Try the live demo:** [forked-demo.fly.dev](https://forked-demo.fly.dev/) (open editing enabled; resets every 5 minutes).
+
 It is built with Java 21, Javalin, Hibernate, PostgreSQL, JTE, and HTMX. Recipes are publicly readable by anyone with the link, while editing is unlocked for the owner using a Passkey (WebAuthn) on a hidden login page.
 
 ## Screenshots
