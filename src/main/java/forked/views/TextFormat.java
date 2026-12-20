@@ -27,16 +27,16 @@ import java.util.regex.Pattern;
  */
 public final class TextFormat {
 
-    // 180C, 180 C, 180°C, 200.5C -> 180°C
+    // 180C, 180 C, 180°C, 350F, 350 F, 350°F -> 180°C / 350°F
     private static final Pattern TEMPERATURE =
-            Pattern.compile("(?<![\\w@.,])(\\d+(?:[.,]\\d+)?)\\s?°?C\\b");
+            Pattern.compile("(?<![\\w@.,])(\\d+(?:[.,]\\d+)?)\\s?°?([CF])\\b");
 
-    // Temperatures & durations, including ranges:
-    // 180°C, 180-200°C, 180°C to 200°C, 30 sec, 20 min, 10-15 minutes, 2 hours, 1 to 2 days
+    // Temperatures (°C / °F) & durations, including ranges:
+    // 180°C, 350°F, 180-200°C, 350°F to 375°F, 30 sec, 20 min, 10-15 minutes, 2 hours, 1 to 2 days
     public static final Pattern MEASURE = Pattern.compile(
             "(?<![\\w@.,])(?:"
-                    + "\\d+(?:[.,]\\d+)?(?:\\s?°?C)?(?:\\s?[-\\u2013]\\s?|\\s+to\\s+)\\d+(?:[.,]\\d+)?\\s?°?C"
-                    + "|\\d+(?:[.,]\\d+)?\\s?°?C"
+                    + "\\d+(?:[.,]\\d+)?(?:\\s?°?[CF])?(?:\\s?[-\\u2013]\\s?|\\s+to\\s+)\\d+(?:[.,]\\d+)?\\s?°?[CF]"
+                    + "|\\d+(?:[.,]\\d+)?\\s?°?[CF]"
                     + "|\\d+(?:[.,]\\d+)?(?:(?:\\s?[-\\u2013]\\s?|\\s+to\\s+)\\d+(?:[.,]\\d+)?)?\\s?(?i:sec(?:ond)?s?|min(?:ute)?s?|h(?:ou)?rs?|days?)"
                     + ")\\b");
 
@@ -46,7 +46,7 @@ public final class TextFormat {
         if (text == null || text.isEmpty()) {
             return text;
         }
-        return TEMPERATURE.matcher(text).replaceAll("$1°C");
+        return TEMPERATURE.matcher(text).replaceAll("$1°$2");
     }
 
     /**

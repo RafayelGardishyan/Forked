@@ -17,9 +17,9 @@
  */
 
 /**
- * Client-side Metric (°C) / Imperial (°F) display converter.
- * Recipes remain stored in metric units; toggling converts displayed weights (g, kg),
- * volumes (ml, cl, dl, L), inline @ingredient tooltips, and Celsius temperatures.
+ * Bidirectional client-side Metric (°C) / Imperial (°F) display converter.
+ * Works regardless of whether a recipe was authored in metric or imperial units,
+ * converting displayed weights, volumes, inline @ingredient tooltips, and °C/°F temperatures.
  */
 (function () {
     "use strict";
@@ -50,6 +50,8 @@
         return Number(rounded.toFixed(decimals)).toString();
     }
 
+    /* ---------------- Metric -> Imperial ---------------- */
+
     function formatWeightImperial(grams) {
         if (grams >= 453.59237) {
             return formatNumber(grams / 453.59237, 1) + " lb";
@@ -72,7 +74,8 @@
         const unitLabel = cups <= 1.04 ? "cup" : "cups";
 
         if (frac < 0.04) {
-            return Math.max(1, whole) + " " + (Math.max(1, whole) === 1 ? "cup" : "cups");
+            const count = Math.max(1, whole);
+            return count + " " + (count === 1 ? "cup" : "cups");
         }
         if (frac > 0.96) {
             const next = whole + 1;
@@ -101,92 +104,157 @@
         return formatNumber(ml / 946.353, 1) + " qt";
     }
 
-    const METRIC_AMOUNT_RE = /(\d+(?:[.,]\d+)?)\s*(kg|g|L|dl|cl|ml)\b/g;
+    /* ---------------- Imperial -> Metric ---------------- */
 
-    function convertAmountString(metricStr) {
-        if (!metricStr) {
-            return metricStr;
+    function formatWeightMetric(grams) {
+        if (grams >= 1000) {
+            return formatNumber(grams / 1000, 2) + " kg";
         }
-        return metricStr.replace(METRIC_AMOUNT_RE, (match, rawNum, unit) => {
+        return formatNumber(grams, grams < 10 ? 1 : 0) + " g";
+    }
+
+    function formatVolumeMetric(ml) {
+        if (ml >= 1000) {
+            return formatNumber(ml / 1000, 2) + " L";
+        }
+        return formatNumber(ml, ml < 10 ? 1 : 0) + " ml";
+    }
+
+    const METRIC_AMOUNT_RE = /(\d+(?:[.,]\d+)?)\s*(kg|g|L|dl|cl|ml)\b/g;
+    const IMPERIAL_AMOUNT_RE = /(\d+(?:[.,]\d+)?)\s*(fl\s+oz|oz|lb|cups?|pt|qt|gal)\b/gi;
+
+    function convertAmountString(originalStr, targetSystem) {
+        if (!originalStr) {
+            return originalStr;
+        }
+        const target = targetSystem || currentSystem;
+        if (target === "imperial") {
+            return originalStr.replace(METRIC_AMOUNT_RE, (match, rawNum, unit) => {
+                const value = parseFloat(rawNum.replace(",", "."));
+                if (Number.isNaN(value) || value <= 0) {
+                    return match;
+                }
+                switch (unit) {
+                    case "g":
+                        return formatWeightImperial(value);
+                    case "kg":
+                        return formatWeightImperial(value * 1000);
+                    case "ml":
+                        return formatVolumeImperial(value);
+                    case "cl":
+                        return formatVolumeImperial(value * 10);
+                    case "dl":
+                        return formatVolumeImperial(value * 100);
+                    case "L":
+                        return formatVolumeImperial(value * 1000);
+                    default:
+                        return match;
+                }
+            });
+        }
+        return originalStr.replace(IMPERIAL_AMOUNT_RE, (match, rawNum, rawUnit) => {
             const value = parseFloat(rawNum.replace(",", "."));
             if (Number.isNaN(value) || value <= 0) {
                 return match;
             }
+            const unit = rawUnit.toLowerCase().replace(/\s+/g, " ");
             switch (unit) {
-                case "g":
-                    return formatWeightImperial(value);
-                case "kg":
-                    return formatWeightImperial(value * 1000);
-                case "ml":
-                    return formatVolumeImperial(value);
-                case "cl":
-                    return formatVolumeImperial(value * 10);
-                case "dl":
-                    return formatVolumeImperial(value * 100);
-                case "L":
-                    return formatVolumeImperial(value * 1000);
+                case "oz":
+                    return formatWeightMetric(value * 28.349523125);
+                case "lb":
+                    return formatWeightMetric(value * 453.59237);
+                case "fl oz":
+                    return formatVolumeMetric(value * 29.5735);
+                case "cup":
+                case "cups":
+                    return formatVolumeMetric(value * 236.588);
+                case "pt":
+                    return formatVolumeMetric(value * 473.176);
+                case "qt":
+                    return formatVolumeMetric(value * 946.353);
+                case "gal":
+                    return formatVolumeMetric(value * 3785.41);
                 default:
                     return match;
             }
         });
     }
 
+    /* ---------------- Temperatures (°C <-> °F) ---------------- */
+
     function cToF(rawCelsius) {
         const c = parseFloat(rawCelsius.replace(",", "."));
         return Math.round((c * 9) / 5 + 32);
     }
 
-    const TEMP_RANGE_RE = /^(\d+(?:[.,]\d+)?)(?:\s?\u00B0C)?(\s?[-\u2013]\s?|\s+to\s+)(\d+(?:[.,]\d+)?)\s?\u00B0C$/;
-    const TEMP_SINGLE_RE = /^(\d+(?:[.,]\d+)?)\s?\u00B0C$/;
+    function fToC(rawFahrenheit) {
+        const f = parseFloat(rawFahrenheit.replace(",", "."));
+        return Math.round(((f - 32) * 5) / 9);
+    }
 
-    function convertMeasureToken(metricText) {
-        if (!metricText || metricText.indexOf("\u00B0C") < 0) {
-            return metricText;
+    const TEMP_RANGE_RE = /^(\d+(?:[.,]\d+)?)(?:\s?\u00B0([CF]))?(\s?[-\u2013]\s?|\s+to\s+)(\d+(?:[.,]\d+)?)\s?\u00B0([CF])$/;
+    const TEMP_SINGLE_RE = /^(\d+(?:[.,]\d+)?)\s?\u00B0([CF])$/;
+
+    function convertMeasureToken(originalText, targetSystem) {
+        if (!originalText || originalText.indexOf("\u00B0") < 0) {
+            return originalText;
         }
-        const trimmed = metricText.trim();
+        const target = targetSystem || currentSystem;
+        const targetUnit = target === "imperial" ? "F" : "C";
+        const trimmed = originalText.trim();
+
         const rangeMatch = TEMP_RANGE_RE.exec(trimmed);
         if (rangeMatch) {
-            const firstF = cToF(rangeMatch[1]);
-            const sep = rangeMatch[2];
-            const secondF = cToF(rangeMatch[3]);
-            if (sep.indexOf("to") >= 0) {
-                return firstF + "\u00B0F" + sep + secondF + "\u00B0F";
+            const sourceUnit = rangeMatch[5];
+            if (sourceUnit === targetUnit) {
+                return originalText;
             }
-            return firstF + sep + secondF + "\u00B0F";
+            const convert = targetUnit === "F" ? cToF : fToC;
+            const first = convert(rangeMatch[1]);
+            const sep = rangeMatch[3];
+            const second = convert(rangeMatch[4]);
+            if (sep.indexOf("to") >= 0) {
+                return first + "\u00B0" + targetUnit + sep + second + "\u00B0" + targetUnit;
+            }
+            return first + sep + second + "\u00B0" + targetUnit;
         }
+
         const singleMatch = TEMP_SINGLE_RE.exec(trimmed);
         if (singleMatch) {
-            return cToF(singleMatch[1]) + "\u00B0F";
+            const sourceUnit = singleMatch[2];
+            if (sourceUnit === targetUnit) {
+                return originalText;
+            }
+            const convert = targetUnit === "F" ? cToF : fToC;
+            return convert(singleMatch[1]) + "\u00B0" + targetUnit;
         }
-        return metricText;
+        return originalText;
     }
+
+    /* ---------------- DOM Hydration ---------------- */
 
     function applyToRoot(root) {
         const scope = root && root.querySelectorAll ? root : document;
-        const imperial = currentSystem === "imperial";
 
         scope.querySelectorAll(".ingredient-qty").forEach((el) => {
-            if (!el.dataset.metricText) {
-                el.dataset.metricText = el.textContent.replace(/\s+/g, " ").trim();
+            if (!el.dataset.originalText) {
+                el.dataset.originalText = el.textContent.replace(/\s+/g, " ").trim();
             }
-            const metric = el.dataset.metricText;
-            el.textContent = imperial ? convertAmountString(metric) : metric;
+            el.textContent = convertAmountString(el.dataset.originalText, currentSystem);
         });
 
         scope.querySelectorAll(".ingredient-mention[data-amount]").forEach((el) => {
-            if (!el.dataset.metricAmount) {
-                el.dataset.metricAmount = el.getAttribute("data-amount") || "";
+            if (!el.dataset.originalAmount) {
+                el.dataset.originalAmount = el.getAttribute("data-amount") || "";
             }
-            const metric = el.dataset.metricAmount;
-            el.setAttribute("data-amount", imperial ? convertAmountString(metric) : metric);
+            el.setAttribute("data-amount", convertAmountString(el.dataset.originalAmount, currentSystem));
         });
 
         scope.querySelectorAll(".measure-token").forEach((el) => {
-            if (!el.dataset.metricText) {
-                el.dataset.metricText = el.textContent;
+            if (!el.dataset.originalText) {
+                el.dataset.originalText = el.textContent;
             }
-            const metric = el.dataset.metricText;
-            el.textContent = imperial ? convertMeasureToken(metric) : metric;
+            el.textContent = convertMeasureToken(el.dataset.originalText, currentSystem);
         });
     }
 

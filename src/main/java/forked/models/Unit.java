@@ -29,7 +29,16 @@ public enum Unit {
     DECILITERS("dl", "dl", "Deciliters (dl)"),
     LITERS("L", "L", "Liters (L)"),
 
-    // Kitchen spoons & pinches (metric 5 ml / 15 ml)
+    // Imperial mass & volume
+    OUNCES("oz", "oz", "Ounces (oz)"),
+    POUNDS("lb", "lb", "Pounds (lb)"),
+    FLUID_OUNCES("fl oz", "fl oz", "Fluid ounces (fl oz)"),
+    CUPS("cup", "cups", "Cups"),
+    PINTS("pt", "pt", "Pints (pt)"),
+    QUARTS("qt", "qt", "Quarts (qt)"),
+    GALLONS("gal", "gal", "Gallons (gal)"),
+
+    // Kitchen spoons & pinches
     TEASPOONS("tsp", "tsp", "Teaspoons (tsp)"),
     TABLESPOONS("tbsp", "tbsp", "Tablespoons (tbsp)"),
     PINCHES("pinch", "pinches", "Pinch"),

@@ -49,15 +49,17 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
                step="any"
                min="0"
                value="${row.amount()}">
-        <select class="select" name="ingredientUnit">
-            @for(Unit unit : Unit.values())
-                @if(unit == row.unit())
-                    <option value="${unit.name()}" data-symbol="${unit.symbol()}" selected>${unit.displayName()}</option>
-                @else
-                    <option value="${unit.name()}" data-symbol="${unit.symbol()}">${unit.displayName()}</option>
-                @endif
-            @endfor
-        </select>
+        !{Unit selectedUnit = row.unit() != null ? row.unit() : Unit.GRAMS;}
+        <div class="unit-combobox">
+            <input type="hidden" name="ingredientUnit" value="${selectedUnit.name()}">
+            <input class="input unit-search-input"
+                   type="text"
+                   autocomplete="off"
+                   placeholder="Unit"
+                   value="${selectedUnit.displayName()}"
+                   data-unit-symbol="${selectedUnit.symbol()}"
+                   aria-label="Unit">
+        </div>
         <button type="button" class="icon-remove" title="Remove ingredient" aria-label="Remove ingredient" data-remove-row>&times;</button>
     </div>
 @endif

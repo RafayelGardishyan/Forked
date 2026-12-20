@@ -80,13 +80,79 @@
             });
     }
 
-    function getUnitSymbol(unitSelect) {
-        if (!unitSelect) {
+    const UNIT_CATALOG = [
+        { value: "GRAMS", symbol: "g", label: "Grams (g)", aliases: ["g", "gr", "gram", "grams"] },
+        { value: "KILOGRAMS", symbol: "kg", label: "Kilograms (kg)", aliases: ["kg", "kilo", "kilogram", "kilograms"] },
+        { value: "MILLILITERS", symbol: "ml", label: "Milliliters (ml)", aliases: ["ml", "milliliter", "milliliters", "millilitre", "millilitres"] },
+        { value: "CENTILITERS", symbol: "cl", label: "Centiliters (cl)", aliases: ["cl", "centiliter", "centiliters"] },
+        { value: "DECILITERS", symbol: "dl", label: "Deciliters (dl)", aliases: ["dl", "deciliter", "deciliters"] },
+        { value: "LITERS", symbol: "L", label: "Liters (L)", aliases: ["l", "liter", "liters", "litre", "litres"] },
+        { value: "OUNCES", symbol: "oz", label: "Ounces (oz)", aliases: ["oz", "ounce", "ounces"] },
+        { value: "POUNDS", symbol: "lb", label: "Pounds (lb)", aliases: ["lb", "lbs", "pound", "pounds"] },
+        { value: "FLUID_OUNCES", symbol: "fl oz", label: "Fluid ounces (fl oz)", aliases: ["fl oz", "floz", "fluid ounce", "fluid ounces"] },
+        { value: "CUPS", symbol: "cups", label: "Cups", aliases: ["cup", "cups", "c"] },
+        { value: "PINTS", symbol: "pt", label: "Pints (pt)", aliases: ["pt", "pint", "pints"] },
+        { value: "QUARTS", symbol: "qt", label: "Quarts (qt)", aliases: ["qt", "quart", "quarts"] },
+        { value: "GALLONS", symbol: "gal", label: "Gallons (gal)", aliases: ["gal", "gallon", "gallons"] },
+        { value: "TEASPOONS", symbol: "tsp", label: "Teaspoons (tsp)", aliases: ["tsp", "teaspoon", "teaspoons"] },
+        { value: "TABLESPOONS", symbol: "tbsp", label: "Tablespoons (tbsp)", aliases: ["tbsp", "tbs", "tablespoon", "tablespoons"] },
+        { value: "PINCHES", symbol: "pinches", label: "Pinch", aliases: ["pinch", "pinches"] },
+        { value: "PIECES", symbol: "pcs", label: "Pieces (pcs)", aliases: ["pc", "pcs", "piece", "pieces"] },
+        { value: "CLOVES", symbol: "cloves", label: "Cloves", aliases: ["clove", "cloves"] },
+        { value: "SLICES", symbol: "slices", label: "Slices", aliases: ["slice", "slices"] },
+        { value: "SPRIGS", symbol: "sprigs", label: "Sprigs", aliases: ["sprig", "sprigs"] },
+        { value: "BUNCHES", symbol: "bunches", label: "Bunch", aliases: ["bunch", "bunches"] },
+        { value: "LEAVES", symbol: "leaves", label: "Leaves", aliases: ["leaf", "leaves"] },
+        { value: "CANS", symbol: "cans", label: "Cans", aliases: ["can", "cans"] },
+        { value: "PACKETS", symbol: "packets", label: "Packets", aliases: ["packet", "packets", "pack", "packs"] },
+        { value: "DROPS", symbol: "drops", label: "Drops", aliases: ["drop", "drops"] }
+    ];
+
+    function findUnitByEnum(enumName) {
+        return UNIT_CATALOG.find((u) => u.value === enumName) || null;
+    }
+
+    function setRowUnit(row, enumName) {
+        if (!row || !enumName) {
+            return;
+        }
+        const unitObj = findUnitByEnum(enumName);
+        const hiddenInput = row.querySelector('input[name="ingredientUnit"]');
+        const searchInput = row.querySelector(".unit-search-input");
+        const selectEl = row.querySelector('select[name="ingredientUnit"]');
+        if (hiddenInput) {
+            hiddenInput.value = unitObj ? unitObj.value : enumName;
+        }
+        if (searchInput && unitObj) {
+            searchInput.value = unitObj.label;
+            searchInput.dataset.unitSymbol = unitObj.symbol;
+        }
+        if (selectEl) {
+            selectEl.value = enumName;
+        }
+    }
+
+    function getUnitSymbolForRow(row) {
+        if (!row) {
             return "";
         }
-        const selectedOpt = unitSelect.options[unitSelect.selectedIndex];
-        if (selectedOpt && selectedOpt.dataset && selectedOpt.dataset.symbol) {
-            return selectedOpt.dataset.symbol;
+        const searchInput = row.querySelector(".unit-search-input");
+        if (searchInput && searchInput.dataset && searchInput.dataset.unitSymbol) {
+            return searchInput.dataset.unitSymbol;
+        }
+        const hiddenInput = row.querySelector('input[name="ingredientUnit"]');
+        if (hiddenInput) {
+            const unitObj = findUnitByEnum(hiddenInput.value);
+            if (unitObj) {
+                return unitObj.symbol;
+            }
+        }
+        const unitSelect = row.querySelector('select[name="ingredientUnit"]');
+        if (unitSelect) {
+            const selectedOpt = unitSelect.options[unitSelect.selectedIndex];
+            if (selectedOpt && selectedOpt.dataset && selectedOpt.dataset.symbol) {
+                return selectedOpt.dataset.symbol;
+            }
         }
         return "";
     }
@@ -117,9 +183,8 @@
                 return;
             }
             const amtInput = row.querySelector('input[name="ingredientAmount"]');
-            const unitSelect = row.querySelector('select[name="ingredientUnit"]');
             const amt = amtInput ? amtInput.value.trim() : "";
-            const unit = getUnitSymbol(unitSelect);
+            const unit = getUnitSymbolForRow(row);
             const singleMeta = amt ? (unit ? amt + " " + unit : amt) : "";
 
             const key = name.toLowerCase();
@@ -251,7 +316,7 @@
             .replace(/"/g, "&quot;");
     }
 
-    const MEASURE_RE = /(^|[^\w@.,])(\d+(?:[.,]\d+)?(?:\s?°?C)?(?:\s?[-\u2013]\s?|\s+to\s+)\d+(?:[.,]\d+)?\s?°?C\b|\d+(?:[.,]\d+)?\s?°?C\b|\d+(?:[.,]\d+)?(?:(?:\s?[-\u2013]\s?|\s+to\s+)\d+(?:[.,]\d+)?)?\s?(?:[Ss][Ee][Cc](?:[Oo][Nn][Dd])?[Ss]?|[Mm][Ii][Nn](?:[Uu][Tt][Ee])?[Ss]?|[Hh](?:[Oo][Uu])?[Rr][Ss]?|[Dd][Aa][Yy][Ss]?)\b)/g;
+    const MEASURE_RE = /(^|[^\w@.,])(\d+(?:[.,]\d+)?(?:\s?°?[CF])?(?:\s?[-\u2013]\s?|\s+to\s+)\d+(?:[.,]\d+)?\s?°?[CF]\b|\d+(?:[.,]\d+)?\s?°?[CF]\b|\d+(?:[.,]\d+)?(?:(?:\s?[-\u2013]\s?|\s+to\s+)\d+(?:[.,]\d+)?)?\s?(?:[Ss][Ee][Cc](?:[Oo][Nn][Dd])?[Ss]?|[Mm][Ii][Nn](?:[Uu][Tt][Ee])?[Ss]?|[Hh](?:[Oo][Uu])?[Rr][Ss]?|[Dd][Aa][Yy][Ss]?)\b)/g;
 
     function escapeWithMeasures(str) {
         let out = "";
@@ -603,11 +668,98 @@
         }
         const match = globalIngredientsCache.find((g) => g.name.toLowerCase() === val);
         if (match && match.unit) {
-            const unitSelect = row.querySelector('select[name="ingredientUnit"]');
-            if (unitSelect) {
-                unitSelect.value = match.unit;
+            setRowUnit(row, match.unit);
+        }
+    }
+
+    /* ---------------- Type-and-Select Unit Combobox ---------------- */
+
+    function filterUnits(query) {
+        const q = (query || "").trim().toLowerCase();
+        if (!q) {
+            return UNIT_CATALOG.slice();
+        }
+        const scored = [];
+        for (const u of UNIT_CATALOG) {
+            const sym = u.symbol.toLowerCase();
+            const lbl = u.label.toLowerCase();
+            const exactAlias = u.aliases.some((a) => a === q) || sym === q || lbl === q;
+            const prefixAlias = u.aliases.some((a) => a.startsWith(q)) || sym.startsWith(q) || lbl.startsWith(q);
+            const containsMatch = lbl.includes(q) || sym.includes(q) || u.aliases.some((a) => a.includes(q));
+            if (exactAlias) {
+                scored.push({ u, rank: 0 });
+            } else if (prefixAlias) {
+                scored.push({ u, rank: 1 });
+            } else if (containsMatch) {
+                scored.push({ u, rank: 2 });
             }
         }
+        scored.sort((a, b) => a.rank - b.rank);
+        return scored.map((s) => s.u);
+    }
+
+    function evaluateUnitMenu(input, showAll) {
+        const row = input.closest(".ingredient-row");
+        const hiddenInput = row ? row.querySelector('input[name="ingredientUnit"]') : null;
+        const currentEnum = hiddenInput ? hiddenInput.value : "GRAMS";
+        const matches = showAll ? UNIT_CATALOG.slice() : filterUnits(input.value);
+
+        const items = matches.map((u) => ({
+            label: u.label,
+            meta: u.symbol,
+            value: u.value
+        }));
+
+        if (items.length === 0) {
+            menuMode = "unit-select";
+            activeTarget = input;
+            activeTrigger = null;
+            const rect = input.getBoundingClientRect();
+            showDropdownMenu([], "No matching unit", {
+                top: rect.bottom + window.scrollY + 2,
+                left: rect.left + window.scrollX,
+                minWidth: rect.width
+            });
+            return;
+        }
+
+        if (showAll) {
+            const curIdx = items.findIndex((i) => i.value === currentEnum);
+            selectedIndex = curIdx >= 0 ? curIdx : 0;
+        } else if (activeTarget !== input || selectedIndex >= items.length) {
+            selectedIndex = 0;
+        }
+
+        menuMode = "unit-select";
+        activeTarget = input;
+        activeTrigger = null;
+
+        const rect = input.getBoundingClientRect();
+        showDropdownMenu(items, null, {
+            top: rect.bottom + window.scrollY + 2,
+            left: rect.left + window.scrollX,
+            minWidth: rect.width
+        });
+    }
+
+    function resolveUnitInputOnBlur(input) {
+        const row = input.closest(".ingredient-row");
+        if (!row) {
+            return;
+        }
+        const hiddenInput = row.querySelector('input[name="ingredientUnit"]');
+        const q = input.value.trim();
+        if (q) {
+            const matches = filterUnits(q);
+            if (matches.length > 0) {
+                setRowUnit(row, matches[0].value);
+                row.dataset.unitTouched = "1";
+                refreshFormStepEditors(input);
+                return;
+            }
+        }
+        // Revert to last valid unit if input is empty or unrecognized
+        setRowUnit(row, hiddenInput ? hiddenInput.value : "GRAMS");
     }
 
     /* ---------------- Shared Dropdown Rendering & Selection ---------------- */
@@ -695,10 +847,7 @@
             const row = input.closest(".ingredient-row");
             input.value = item.value;
             if (row && item.unit) {
-                const unitSelect = row.querySelector('select[name="ingredientUnit"]');
-                if (unitSelect) {
-                    unitSelect.value = item.unit;
-                }
+                setRowUnit(row, item.unit);
             }
             closeMenu();
             refreshFormStepEditors(input);
@@ -708,6 +857,18 @@
             } else {
                 input.focus();
             }
+            return;
+        }
+
+        if (menuMode === "unit-select") {
+            const input = activeTarget;
+            const row = input.closest(".ingredient-row");
+            if (row) {
+                setRowUnit(row, item.value);
+                row.dataset.unitTouched = "1";
+            }
+            closeMenu();
+            refreshFormStepEditors(input);
         }
     }
 
@@ -717,8 +878,12 @@
         }
         const buttons = menuEl.querySelectorAll(".mention-item");
         buttons.forEach((btn, idx) => {
-            btn.classList.toggle("is-selected", idx === selectedIndex);
-            btn.setAttribute("aria-selected", idx === selectedIndex ? "true" : "false");
+            const isSel = idx === selectedIndex;
+            btn.classList.toggle("is-selected", isSel);
+            btn.setAttribute("aria-selected", isSel ? "true" : "false");
+            if (isSel && btn.scrollIntoView) {
+                btn.scrollIntoView({ block: "nearest" });
+            }
         });
     }
 
@@ -748,9 +913,9 @@
             }
             const formatted = formatScaledJs(baseAmt, state.basePortions, nextPortions);
             const unit = formatted === "1" ? (qtyEl.dataset.unitSingular || "") : (qtyEl.dataset.unitPlural || "");
-            const metricText = unit ? formatted + " " + unit : formatted;
-            qtyEl.dataset.metricText = metricText;
-            qtyEl.textContent = metricText;
+            const originalText = unit ? formatted + " " + unit : formatted;
+            qtyEl.dataset.originalText = originalText;
+            qtyEl.textContent = originalText;
         });
         if (window.ForkedUnits) {
             window.ForkedUnits.applyToRoot(state.sectionEl);
@@ -896,6 +1061,10 @@
         return el && el.tagName === "INPUT" && el.classList.contains("ingredient-name-input");
     }
 
+    function isUnitSearchInput(el) {
+        return el && el.tagName === "INPUT" && el.classList.contains("unit-search-input");
+    }
+
     document.addEventListener("input", (e) => {
         const target = e.target;
         if (isRichStepEditor(target)) {
@@ -909,6 +1078,10 @@
         if (isGlobalIngInput(target)) {
             evaluateGlobalIngredientMenu(target);
             refreshFormStepEditors(target);
+            return;
+        }
+        if (isUnitSearchInput(target)) {
+            evaluateUnitMenu(target, false);
             return;
         }
         if (
@@ -1004,6 +1177,12 @@
             return;
         }
 
+        if (isUnitSearchInput(e.target)) {
+            e.target.select();
+            evaluateUnitMenu(e.target, true);
+            return;
+        }
+
         if (!menuEl || !menuEl.contains(e.target)) {
             closeMenu();
         }
@@ -1012,14 +1191,18 @@
     document.addEventListener("focusin", (e) => {
         if (isGlobalIngInput(e.target)) {
             loadGlobalIngredients(false);
+        } else if (isUnitSearchInput(e.target)) {
+            e.target.select();
+            evaluateUnitMenu(e.target, true);
         }
     });
 
     document.addEventListener("keydown", (e) => {
         const stepEditor = e.target && e.target.closest ? e.target.closest(".step-rich-editor") : null;
         const ingInput = isGlobalIngInput(e.target) ? e.target : null;
+        const unitInput = isUnitSearchInput(e.target) ? e.target : null;
 
-        if (menuEl && !menuEl.hidden && (stepEditor || ingInput)) {
+        if (menuEl && !menuEl.hidden && (stepEditor || ingInput || unitInput)) {
             if (e.key === "ArrowDown" && activeItems.length > 0) {
                 e.preventDefault();
                 selectedIndex = (selectedIndex + 1) % activeItems.length;
@@ -1032,8 +1215,12 @@
                 updateSelectedHighlight();
                 return;
             }
-            if ((e.key === "Enter" || (e.key === "Tab" && menuMode === "step-mention")) && activeItems.length > 0) {
-                e.preventDefault();
+            if ((e.key === "Enter" || (e.key === "Tab" && (menuMode === "step-mention" || menuMode === "unit-select"))) && activeItems.length > 0) {
+                if (e.key === "Enter") {
+                    e.preventDefault();
+                } else if (menuMode === "step-mention") {
+                    e.preventDefault();
+                }
                 commitMenuSelection(selectedIndex);
                 return;
             }
@@ -1062,6 +1249,16 @@
     });
 
     document.addEventListener("focusout", (e) => {
+        if (isUnitSearchInput(e.target)) {
+            const unitEl = e.target;
+            setTimeout(() => {
+                if (activeTarget === unitEl && document.activeElement !== unitEl) {
+                    resolveUnitInputOnBlur(unitEl);
+                    closeMenu();
+                }
+            }, 140);
+            return;
+        }
         if (isRichStepEditor(e.target) || isGlobalIngInput(e.target)) {
             if (isGlobalIngInput(e.target)) {
                 applyGlobalIngredientUnitIfExactMatch(e.target);

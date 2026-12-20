@@ -405,10 +405,13 @@ class RecipeAppTest {
         assertEquals("Bake at 180°C for 20 min", forked.views.TextFormat.temperatures("Bake at 180C for 20 min"));
         assertEquals("Bake at 180°C", forked.views.TextFormat.temperatures("Bake at 180 C"));
         assertEquals("200.5°C", forked.views.TextFormat.temperatures("200.5C"));
+        assertEquals("Bake at 350°F for 20 min", forked.views.TextFormat.temperatures("Bake at 350F for 20 min"));
+        assertEquals("Bake at 350°F", forked.views.TextFormat.temperatures("Bake at 350 F"));
+        assertEquals("5 Cups of Flour", forked.views.TextFormat.temperatures("5 Cups of Flour"));
         var ranges = forked.views.StepTokenizer.tokenize(
-                "Cook 10-15 min, then 5 to 10 minutes at 180-200C or 180C to 200C, chill 1 to 2 days, rest 2 hours, sear 30 seconds (not 5 c)",
+                "Cook 10-15 min, then 5 to 10 minutes at 180-200C or 350-375F or 350F to 375F, chill 1 to 2 days, rest 2 hours, sear 30 seconds (not 5 c)",
                 List.of(), 2, 2);
-        assertEquals(List.of("10-15 min", "5 to 10 minutes", "180-200°C", "180°C to 200°C", "1 to 2 days", "2 hours", "30 seconds"),
+        assertEquals(List.of("10-15 min", "5 to 10 minutes", "180-200°C", "350-375°F", "350°F to 375°F", "1 to 2 days", "2 hours", "30 seconds"),
                 ranges.stream().filter(x -> x.isMeasure()).map(x -> x.text()).toList());
         assertFalse(new forked.views.RecipeViewModels.NotebookShellModel(
                 forked.views.RecipeViewModels.ViewKind.INDEX, null, java.util.Set.of(),
@@ -416,21 +419,20 @@ class RecipeAppTest {
     }
 
     @Test
-    void unitsIncludeCommonMetricAndCulinaryUnitsAndExcludeImperial() {
-        var imperialWordPattern = java.util.regex.Pattern.compile(
-                "\\b(OUNCES?|OZ|FL\\.?\\s*OZ|POUNDS?|LBS?|CUPS?|PINTS?|QUARTS?|GALLONS?|INCH(ES)?)\\b",
-                java.util.regex.Pattern.CASE_INSENSITIVE
-        );
-        for (Unit u : Unit.values()) {
-            String combined = u.name() + " " + u.symbol() + " " + u.displayName();
-            assertFalse(imperialWordPattern.matcher(combined).find(),
-                    "Imperial measurement found in Unit." + u.name());
-        }
+    void unitsIncludeMetricImperialAndCulinaryUnits() {
         assertEquals("tbsp", Unit.TABLESPOONS.symbol());
         assertEquals("tsp", Unit.TEASPOONS.symbol());
         assertEquals("dl", Unit.DECILITERS.symbol());
         assertEquals("kg", Unit.KILOGRAMS.symbol());
         assertEquals("L", Unit.LITERS.symbol());
+        assertEquals("oz", Unit.OUNCES.symbol());
+        assertEquals("lb", Unit.POUNDS.symbol());
+        assertEquals("fl oz", Unit.FLUID_OUNCES.symbol());
+        assertEquals("cup", Unit.CUPS.symbolFor("1"));
+        assertEquals("cups", Unit.CUPS.symbolFor("2"));
+        assertEquals("pt", Unit.PINTS.symbol());
+        assertEquals("qt", Unit.QUARTS.symbol());
+        assertEquals("gal", Unit.GALLONS.symbol());
     }
 
     @Test

@@ -27,10 +27,10 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=PT+Serif:ital,wght@0,400;0,700;1,400&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/styles.css?v=17">
+    <link rel="stylesheet" href="/styles.css?v=18">
     <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
-    <script src="/unit-converter.js?v=1" defer></script>
-    <script src="/editor-mentions.js?v=11" defer></script>
+    <script src="/unit-converter.js?v=2" defer></script>
+    <script src="/editor-mentions.js?v=13" defer></script>
 </head>
 <body>
 <main class="desk">
