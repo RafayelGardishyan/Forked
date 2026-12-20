@@ -106,15 +106,35 @@ public final class DemoMode {
         Recipe apple = Recipe.newRecipe("Apple Galette");
         apple.setBasePortions(6);
         apple.setIngredientItems(List.of(
-                IngredientItem.ingredient("Apples", new BigDecimal("4"), Unit.PIECES),
-                IngredientItem.ingredient("All-purpose flour", new BigDecimal("180"), Unit.GRAMS),
-                IngredientItem.ingredient("Cold butter", new BigDecimal("115"), Unit.GRAMS),
-                IngredientItem.ingredient("Cinnamon", new BigDecimal("1"), Unit.TEASPOONS)
+                IngredientItem.section("For the dough"),
+                IngredientItem.ingredient("All-Purpose Flour", new BigDecimal("180"), Unit.GRAMS),
+                IngredientItem.ingredient("Cold Butter", new BigDecimal("115"), Unit.GRAMS),
+                IngredientItem.ingredient("Sugar", new BigDecimal("15"), Unit.GRAMS),
+                IngredientItem.ingredient("Salt", new BigDecimal("1"), Unit.PINCHES),
+                IngredientItem.ingredient("Ice Water", new BigDecimal("45"), Unit.MILLILITERS),
+                IngredientItem.section("For the filling"),
+                IngredientItem.ingredient("Tart Apples", new BigDecimal("4"), Unit.PIECES),
+                IngredientItem.ingredient("Brown Sugar", new BigDecimal("45"), Unit.GRAMS),
+                IngredientItem.ingredient("Cinnamon", new BigDecimal("1"), Unit.TEASPOONS),
+                IngredientItem.ingredient("Lemon Juice", new BigDecimal("1"), Unit.TABLESPOONS),
+                IngredientItem.ingredient("Cornstarch", new BigDecimal("1"), Unit.TABLESPOONS)
         ));
         apple.setStepItems(List.of(
-                StepItem.step("Preheat the oven to 190C and chill the dough for 30 minutes."),
-                StepItem.step("Arrange thinly sliced @Apples over the pastry and dust with @Cinnamon."),
-                StepItem.step("Bake for 35 to 40 minutes until golden.")
+                StepItem.section("The dough"),
+                StepItem.step("Mix the @All-Purpose Flour, @Sugar, and @Salt in a large bowl."),
+                StepItem.step("Cut the @Cold Butter into small cubes and rub it into the flour with your fingertips until most pieces are the size of peas."),
+                StepItem.step("Add the @Ice Water a spoonful at a time and bring the dough together without overworking it. Flatten into a disc, wrap, and chill in the fridge for 30 minutes."),
+                StepItem.section("The filling"),
+                StepItem.step("Preheat the oven to 190°C and line a baking tray with parchment paper."),
+                StepItem.step("Core and thinly slice the @Apples (about 3 mm thick, peeling is optional)."),
+                StepItem.step("Toss the @Apples with the @Brown Sugar, @Cinnamon, @Lemon Juice, and @Cornstarch until evenly coated."),
+                StepItem.section("Assembly and baking"),
+                StepItem.step("Roll the chilled dough out on a lightly floured surface into a rough 30 cm circle and transfer it to the baking tray."),
+                StepItem.step("Arrange the @Apples in the center, leaving a 4 cm border all the way around. Fold the border up and over the edges of the fruit, pleating as you go."),
+                StepItem.step("Bake for 35 to 40 minutes until the crust is deeply golden and the juices bubble."),
+                StepItem.step("Let the galette rest on the tray for 10 minutes before slicing so the filling sets."),
+                StepItem.section("Storage"),
+                StepItem.paragraph("Best eaten warm on the day it is baked. Leftovers keep for 2 days covered at room temperature and crisp back up in a 170°C oven for 8 minutes.")
         ));
 
         Recipe brioche = Recipe.newRecipe("Cinnamon Brioche");
@@ -122,28 +142,63 @@ public final class DemoMode {
         brioche.setPortionType(Recipe.PortionType.PIECE);
         brioche.setIngredientItems(List.of(
                 IngredientItem.section("For the dough"),
-                IngredientItem.ingredient("Bread flour", new BigDecimal("350"), Unit.GRAMS),
-                IngredientItem.ingredient("Whole milk", new BigDecimal("160"), Unit.MILLILITERS),
+                IngredientItem.ingredient("Bread Flour", new BigDecimal("350"), Unit.GRAMS),
+                IngredientItem.ingredient("Whole Milk", new BigDecimal("160"), Unit.MILLILITERS),
+                IngredientItem.ingredient("Instant Yeast", new BigDecimal("7"), Unit.GRAMS),
+                IngredientItem.ingredient("Sugar", new BigDecimal("45"), Unit.GRAMS),
+                IngredientItem.ingredient("Eggs", new BigDecimal("1"), Unit.PIECES),
                 IngredientItem.ingredient("Butter", new BigDecimal("70"), Unit.GRAMS),
+                IngredientItem.ingredient("Salt", new BigDecimal("1"), Unit.TEASPOONS),
                 IngredientItem.section("For the filling"),
                 IngredientItem.ingredient("Butter", new BigDecimal("50"), Unit.GRAMS),
-                IngredientItem.ingredient("Brown sugar", new BigDecimal("80"), Unit.GRAMS)
+                IngredientItem.ingredient("Brown Sugar", new BigDecimal("80"), Unit.GRAMS),
+                IngredientItem.ingredient("Cinnamon", new BigDecimal("2"), Unit.TEASPOONS)
         ));
         brioche.setStepItems(List.of(
-                StepItem.step("Knead @Bread flour, warm @Whole milk, and @Butter for 10 minutes."),
-                StepItem.step("Proof for 1 to 2 hours, roll with @Brown sugar, and bake at 180C for 25 minutes.")
+                StepItem.section("The dough"),
+                StepItem.step("Warm the @Whole Milk until lukewarm (not hot, or it will kill the yeast) and stir in the @Instant Yeast and a pinch of @Sugar."),
+                StepItem.step("Add the @Bread Flour, remaining @Sugar, @Eggs, and @Salt. Knead for 5 minutes until a smooth dough forms."),
+                StepItem.step("Add the softened @Butter a few cubes at a time, kneading for another 6 to 8 minutes until the dough is elastic and pulls away from the sides of the bowl."),
+                StepItem.step("Cover the bowl and let the dough rise in a warm spot for 1 to 2 hours until doubled in size."),
+                StepItem.section("Shaping and proofing"),
+                StepItem.step("Mix the @Brown Sugar and @Cinnamon in a small bowl."),
+                StepItem.step("Roll the dough out on a lightly floured surface into a rectangle of roughly 35 x 25 cm."),
+                StepItem.step("Spread the soft @Butter evenly over the dough, leaving a 1 cm strip bare along one long edge, then scatter the @Brown Sugar and @Cinnamon mix over top."),
+                StepItem.step("Roll tightly into a log starting from the filled long edge and slice into 8 even rolls (unflavored dental floss works cleanly without squishing them)."),
+                StepItem.step("Place the rolls in a lined 22 x 22 cm baking dish, cover, and proof for 45 minutes until puffy."),
+                StepItem.section("Baking"),
+                StepItem.step("Preheat the oven to 180°C."),
+                StepItem.step("Bake for 22 to 25 minutes until golden brown on top. If they brown too fast after 15 minutes, lay a loose sheet of foil over the dish."),
+                StepItem.step("Let them cool in the dish for 10 minutes before serving."),
+                StepItem.section("Storage"),
+                StepItem.paragraph("Store in an airtight container for 2 to 3 days at room temperature. Reheat individual rolls for 20 seconds in the microwave or 5 minutes in a warm oven.")
         ));
 
         Recipe granolaOrig = Recipe.newRecipe("Granola Bars");
         granolaOrig.setBasePortions(16);
         granolaOrig.setPortionType(Recipe.PortionType.PIECE);
         granolaOrig.setIngredientItems(List.of(
-                IngredientItem.ingredient("Rolled oats", new BigDecimal("160"), Unit.GRAMS),
-                IngredientItem.ingredient("Honey", new BigDecimal("90"), Unit.GRAMS),
-                IngredientItem.ingredient("Peanut butter", new BigDecimal("110"), Unit.GRAMS)
+                IngredientItem.ingredient("Rolled Oats", new BigDecimal("200"), Unit.GRAMS),
+                IngredientItem.ingredient("Honey", new BigDecimal("100"), Unit.GRAMS),
+                IngredientItem.ingredient("Peanut Butter", new BigDecimal("100"), Unit.GRAMS),
+                IngredientItem.ingredient("Almonds", new BigDecimal("60"), Unit.GRAMS),
+                IngredientItem.ingredient("Pumpkin Seeds", new BigDecimal("40"), Unit.GRAMS),
+                IngredientItem.ingredient("Salt", new BigDecimal("1"), Unit.PINCHES)
         ));
         granolaOrig.setStepItems(List.of(
-                StepItem.step("Mix @Rolled oats, @Honey, and @Peanut butter, then bake at 175C for 20 minutes.")
+                StepItem.section("Preparation"),
+                StepItem.step("Preheat the oven to 170°C and line a 20 x 20 cm oven dish with parchment paper."),
+                StepItem.step("Roughly chop the @Almonds so there are no huge pieces that make slicing difficult."),
+                StepItem.step("Spread the @Rolled Oats, @Almonds, and @Pumpkin Seeds on a tray and toast for 8 minutes until lightly fragrant, then transfer to a large bowl."),
+                StepItem.section("The mix"),
+                StepItem.step("Gently warm the @Honey, @Peanut Butter, and @Salt in a small saucepan over low heat for 2 minutes, stirring until smooth and pourable."),
+                StepItem.step("Pour the warm mixture over the toasted @Oats and stir thoroughly until every flake is coated."),
+                StepItem.section("Baking"),
+                StepItem.step("Press the mixture firmly and evenly into the lined dish (use the flat bottom of a glass over parchment paper to compact it well so the bars hold together)."),
+                StepItem.step("Bake for 18 to 20 minutes until the edges turn golden brown."),
+                StepItem.step("Let cool completely in the dish for at least 45 minutes before lifting out and slicing into 16 bars."),
+                StepItem.section("Storage"),
+                StepItem.paragraph("Keeps well in an airtight container at room temperature for up to 7 days, or in the fridge for 2 weeks for a firmer bite.")
         ));
 
         Recipe granolaBanana = Recipe.newRecipe("Granola Bars");
@@ -179,23 +234,53 @@ public final class DemoMode {
         Recipe lemon = Recipe.newRecipe("Lemon Olive Oil Cake");
         lemon.setBasePortions(8);
         lemon.setIngredientItems(List.of(
-                IngredientItem.ingredient("Olive oil", new BigDecimal("150"), Unit.MILLILITERS),
+                IngredientItem.ingredient("Eggs", new BigDecimal("3"), Unit.PIECES),
+                IngredientItem.ingredient("Sugar", new BigDecimal("180"), Unit.GRAMS),
+                IngredientItem.ingredient("Olive Oil", new BigDecimal("150"), Unit.MILLILITERS),
+                IngredientItem.ingredient("Whole Milk", new BigDecimal("120"), Unit.MILLILITERS),
                 IngredientItem.ingredient("Lemons", new BigDecimal("2"), Unit.PIECES),
-                IngredientItem.ingredient("Eggs", new BigDecimal("3"), Unit.PIECES)
+                IngredientItem.ingredient("All-Purpose Flour", new BigDecimal("220"), Unit.GRAMS),
+                IngredientItem.ingredient("Baking Powder", new BigDecimal("2"), Unit.TEASPOONS),
+                IngredientItem.ingredient("Salt", new BigDecimal("1"), Unit.PINCHES)
         ));
         lemon.setStepItems(List.of(
-                StepItem.step("Whisk @Eggs, @Olive oil, and zest from @Lemons, then bake at 175C for 40 minutes.")
+                StepItem.section("Preparation"),
+                StepItem.step("Preheat the oven to 175°C. Grease a 20 cm round cake tin and line the bottom with parchment paper."),
+                StepItem.step("Finely grate the zest of the @Lemons and squeeze out the juice (you want roughly 50 ml of juice)."),
+                StepItem.section("The batter"),
+                StepItem.step("Whisk the @Eggs and @Sugar together in a large bowl for 2 to 3 minutes until pale and slightly thickened."),
+                StepItem.step("Slowly whisk in the @Olive Oil, then add the @Whole Milk, lemon zest, and lemon juice."),
+                StepItem.step("Sift in the @All-Purpose Flour, @Baking Powder, and @Salt and fold gently with a spatula just until no dry pockets remain."),
+                StepItem.section("Baking"),
+                StepItem.step("Pour the batter into the prepared tin and tap it gently on the counter once to release large air bubbles."),
+                StepItem.step("Bake for 38 to 42 minutes until the top is golden and a skewer inserted in the center comes out clean."),
+                StepItem.step("Let the cake cool in the tin for 15 minutes, then turn it out onto a wire rack to cool completely."),
+                StepItem.section("Storage"),
+                StepItem.paragraph("Olive oil cakes stay moist for a long time. Keep covered at room temperature for 3 to 4 days (it actually tastes even better on day two).")
         ));
 
         Recipe pancakes = Recipe.newRecipe("Sourdough Pancakes");
         pancakes.setBasePortions(2);
         pancakes.setIngredientItems(List.of(
-                IngredientItem.ingredient("Flour", new BigDecimal("250"), Unit.GRAMS),
-                IngredientItem.ingredient("Whole milk", new BigDecimal("300"), Unit.MILLILITERS),
-                IngredientItem.ingredient("Eggs", new BigDecimal("2"), Unit.PIECES)
+                IngredientItem.ingredient("Sourdough Discard", new BigDecimal("150"), Unit.GRAMS),
+                IngredientItem.ingredient("All-Purpose Flour", new BigDecimal("180"), Unit.GRAMS),
+                IngredientItem.ingredient("Whole Milk", new BigDecimal("240"), Unit.MILLILITERS),
+                IngredientItem.ingredient("Eggs", new BigDecimal("2"), Unit.PIECES),
+                IngredientItem.ingredient("Melted Butter", new BigDecimal("30"), Unit.GRAMS),
+                IngredientItem.ingredient("Sugar", new BigDecimal("1"), Unit.TABLESPOONS),
+                IngredientItem.ingredient("Baking Powder", new BigDecimal("2"), Unit.TEASPOONS),
+                IngredientItem.ingredient("Salt", new BigDecimal("1"), Unit.PINCHES)
         ));
         pancakes.setStepItems(List.of(
-                StepItem.step("Whisk @Whole milk and @Eggs together, fold in @Flour, and cook on a griddle.")
+                StepItem.section("The batter"),
+                StepItem.step("Whisk the @Sourdough Discard, @Whole Milk, @Eggs, and @Melted Butter together in a bowl until smooth."),
+                StepItem.step("Add the @All-Purpose Flour, @Sugar, @Baking Powder, and @Salt. Stir gently until just combined (a few small lumps are fine; overmixing makes tough pancakes)."),
+                StepItem.step("Let the batter rest for 10 minutes so the flour hydrates and the baking powder starts working."),
+                StepItem.section("Cooking"),
+                StepItem.step("Heat a non-stick skillet or cast-iron pan over medium heat and brush lightly with a bit of butter or oil."),
+                StepItem.step("Pour about 60 ml of batter per pancake into the pan and cook for 2 to 3 minutes until bubbles appear across the surface and the edges look set."),
+                StepItem.step("Flip and cook for another 1 to 2 minutes until golden brown on the underside."),
+                StepItem.paragraph("Keep cooked pancakes warm in a 90°C oven on a wire rack while finishing the rest of the batch.")
         ));
 
         return List.of(apple, brioche, granolaOrig, granolaBanana, lemon, pancakes);
