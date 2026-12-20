@@ -112,7 +112,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
             </div>
         @endif
     </section>
-    <footer class="site-footer">Created with ❤️ by <a href="https://rafayel.dev/">Rafayel Gardishyan</a></footer>
+    <footer class="site-footer"><span>Created with ❤️ by <a href="https://rafayel.dev/">Rafayel Gardishyan</a></span></footer>
 </main>
 </body>
 </html>
