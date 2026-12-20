@@ -58,7 +58,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
                 <span>&copy; ${shell.footerText()} ${java.time.Year.now().getValue()}</span>
             @endif
         @else
-            <span>Created by <a href="https://rafayel.dev">Rafayel Gardishyan</a></span>
+            <span>Created with ❤️ by <a href="https://rafayel.dev/">Rafayel Gardishyan</a></span>
         @endif
         @if(!shell.publicBaseUrl().isEmpty())
             <a href="${shell.publicPageUrl()}">${shell.publicPageDisplayUrl()}</a>

@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/RafayelGardishyan/Forked/actions/workflows/ci.yml/badge.svg)](https://github.com/RafayelGardishyan/Forked/actions/workflows/ci.yml)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/E4L62CSVI1)
 
 A personal project for a **self-hosted personal recipe book**, designed to feel like a clean physical ring-binder recipe notebook on the web.
 

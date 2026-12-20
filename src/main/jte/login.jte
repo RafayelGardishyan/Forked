@@ -28,7 +28,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=PT+Serif:ital,wght@0,400;0,700;1,400&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/styles.css?v=11">
+    <link rel="stylesheet" href="/styles.css?v=13">
     <script src="/passkey-auth.js?v=1" defer></script>
 </head>
 <body>
@@ -102,12 +102,17 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
                 </div>
             </form>
 
-            <form method="post" action="/auth/logout" class="auth-logout-form">
-                <button type="submit" class="btn btn-danger">Sign Out</button>
-            </form>
+            <div class="auth-account-footer">
+                <div class="auth-support">
+                    <script type='text/javascript' src='https://storage.ko-fi.com/cdn/widget/Widget_2.js'></script><script type='text/javascript'>kofiwidget2.init('Support me on Ko-fi', '#72a4f2', 'E4L62CSVI1');kofiwidget2.draw();</script>
+                </div>
+                <form method="post" action="/auth/logout" class="auth-logout-form">
+                    <button type="submit" class="btn btn-danger">Sign Out</button>
+                </form>
+            </div>
         @endif
     </section>
-    <footer class="site-footer">Created by <a href="https://rafayel.dev">Rafayel Gardishyan</a></footer>
+    <footer class="site-footer">Created with ❤️ by <a href="https://rafayel.dev/">Rafayel Gardishyan</a></footer>
 </main>
 </body>
 </html>
