@@ -32,6 +32,7 @@ buildscript {
 plugins {
     id("java")
     id("application")
+    id("jacoco")
 }
 
 group = "forked"
@@ -111,4 +112,30 @@ tasks.withType<JavaCompile>().configureEach {
 
 tasks.test {
     useJUnitPlatform()
+    extensions.configure(JacocoTaskExtension::class) {
+        includes = listOf("forked.*")
+    }
+    finalizedBy(tasks.jacocoTestReport)
+}
+
+jacoco {
+    toolVersion = "0.8.13"
+}
+
+tasks.jacocoTestReport {
+    dependsOn(tasks.test)
+    reports {
+        xml.required.set(true)
+        html.required.set(true)
+    }
+    classDirectories.setFrom(
+        files(classDirectories.files.map {
+            fileTree(it) {
+                exclude(
+                    "gg/jte/generated/**",
+                    "forked/RecipeQueries_*.class"
+                )
+            }
+        })
+    )
 }

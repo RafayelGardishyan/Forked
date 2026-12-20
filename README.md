@@ -1,8 +1,22 @@
 # Forked
 
+[![CI](https://github.com/RafayelGardishyan/Forked/actions/workflows/ci.yml/badge.svg)](https://github.com/RafayelGardishyan/Forked/actions/workflows/ci.yml)
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
+
 A personal project for a **self-hosted personal recipe book**, designed to feel like a clean physical ring-binder recipe notebook on the web.
 
 It is built with Java 21, Javalin, Hibernate, PostgreSQL, JTE, and HTMX. Recipes are publicly readable by anyone with the link, while editing is unlocked for the owner using a Passkey (WebAuthn) on a hidden login page.
+
+## Screenshots
+
+### Recipe Page (Desktop Flap, Yield Scaling & Ingredient Tooltips)
+![Recipe page with sticky left ingredients flap, scaled hover tooltips, underlined temperatures and durations](docs/screenshots/recipe.png)
+
+### Alphabetical Index & Nested Variants
+![Alphabetical recipe index with right-edge A-Z tabs and nested recipe variants](docs/screenshots/index.png)
+
+### Rich Notebook Editor
+![Recipe editor with live @ingredient highlighting, section dividers, and drag reordering](docs/screenshots/editor.png)
 
 ## Features
 
@@ -171,11 +185,13 @@ Run the application locally with Gradle:
 ./gradlew run
 ```
 
-Run the automated test suite (uses an in-memory H2 database and tests the full WebAuthn EC P-256 registration/login flow):
+Run the automated test suite and generate a JaCoCo HTML/XML coverage report (uses an in-memory H2 database and tests the full WebAuthn EC P-256 registration and sign-in flow):
 
 ```bash
-./gradlew test
+./gradlew check jacocoTestReport
 ```
+
+The HTML coverage report is written to `build/reports/jacoco/test/html/index.html`.
 
 ## Architecture & Security Notes
 

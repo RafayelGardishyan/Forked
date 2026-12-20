@@ -1,0 +1,100 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Rafayel Gardishyan
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Affero General Public License for more details.
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build, Test & Coverage
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run tests and generate JaCoCo coverage report
+        run: ./gradlew check jacocoTestReport --stacktrace
+
+      - name: Publish coverage summary
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import pathlib, xml.etree.ElementTree as ET, os
+
+          report = pathlib.Path("build/reports/jacoco/test/jacocoTestReport.xml")
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if not report.exists() or not summary_path:
+              raise SystemExit(0)
+
+          root = ET.parse(report).getroot()
+          rows = []
+          for counter in root.findall("counter"):
+              ctype = counter.attrib["type"]
+              missed = int(counter.attrib["missed"])
+              covered = int(counter.attrib["covered"])
+              total = missed + covered
+              pct = (100.0 * covered / total) if total else 0.0
+              rows.append((ctype, covered, total, pct))
+
+          with open(summary_path, "a", encoding="utf-8") as out:
+              out.write("## Test Coverage (JaCoCo)\n\n")
+              out.write("| Metric | Covered | Total | Coverage |\n")
+              out.write("| --- | ---: | ---: | ---: |\n")
+              for ctype, covered, total, pct in rows:
+                  out.write(f"| {ctype.title()} | {covered} | {total} | **{pct:.1f}%** |\n")
+          PY
+
+      - name: Upload test and coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-and-coverage-reports
+          path: |
+            build/reports/tests/test/
+            build/reports/jacoco/test/
+          retention-days: 14
+
+  docker:
+    name: Docker Build Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate docker-compose.yaml
+        run: docker compose config --quiet
+
+      - name: Build Docker image
+        run: docker build -t forked:ci .
