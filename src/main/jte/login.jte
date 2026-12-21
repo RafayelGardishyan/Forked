@@ -14,10 +14,13 @@ Licensed under the MIT License. See LICENSE in the project root for details.
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>${!auth.hasAccount() ? "Initial Setup | Recipes" : (auth.signedIn() ? "Account | Recipes" : "Sign In | Recipes")}</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=PT+Serif:ital,wght@0,400;0,700;1,400&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/styles.css?v=13">
+    <link rel="stylesheet" href="/styles.css?v=20">
     <script src="/passkey-auth.js?v=1" defer></script>
 </head>
 <body>
@@ -33,8 +36,9 @@ Licensed under the MIT License. See LICENSE in the project root for details.
         <div id="auth-status" class="auth-status" role="status" hidden></div>
 
         @if(!auth.hasAccount())
-            <header class="sheet-header">
+            <header class="sheet-header auth-header">
                 <h1 class="sheet-title">Initial Setup</h1>
+                <img class="auth-logo" src="/logo.svg" alt="Forked">
             </header>
             <p class="auth-lead">
                 Create the owner passkey to enable editing. After setup, recipes are publicly readable
@@ -54,8 +58,9 @@ Licensed under the MIT License. See LICENSE in the project root for details.
                 </div>
             </form>
         @elseif(!auth.signedIn())
-            <header class="sheet-header">
+            <header class="sheet-header auth-header">
                 <h1 class="sheet-title">Sign In</h1>
+                <img class="auth-logo" src="/logo.svg" alt="Forked">
             </header>
             <p class="auth-lead">
                 Sign in with your registered passkey to add, edit, fork, or delete recipes.
@@ -64,8 +69,9 @@ Licensed under the MIT License. See LICENSE in the project root for details.
                 <button type="button" class="btn btn-primary" id="passkey-login-btn">Sign in with Passkey</button>
             </div>
         @else
-            <header class="sheet-header">
+            <header class="sheet-header auth-header">
                 <h1 class="sheet-title">Account</h1>
+                <img class="auth-logo" src="/logo.svg" alt="Forked">
             </header>
             <p class="auth-lead">
                 Signed in as <strong>${auth.account().getDisplayName()}</strong>. Editing is enabled in this browser.

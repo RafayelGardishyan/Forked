@@ -1249,6 +1249,20 @@ body {
     padding: 2.25rem 2.5rem 2.5rem;
 }
 
+.auth-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.auth-logo {
+    height: 3rem;
+    width: auto;
+    display: block;
+    flex-shrink: 0;
+}
+
 .auth-lead {
     margin: 0 0 1.4rem;
     color: var(--ink-muted);

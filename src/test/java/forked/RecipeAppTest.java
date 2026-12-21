@@ -339,6 +339,15 @@ class RecipeAppTest {
         assertEquals(200, converterJs.statusCode());
         assertTrue(converterJs.body().contains("ForkedUnits"));
 
+        for (String assetPath : List.of("/favicon.ico", "/favicon.svg", "/apple-touch-icon.png", "/logo.svg")) {
+            HttpResponse<byte[]> assetResp = client.send(
+                    HttpRequest.newBuilder(uri(assetPath)).GET().build(),
+                    HttpResponse.BodyHandlers.ofByteArray()
+            );
+            assertEquals(200, assetResp.statusCode(), "Expected 200 for " + assetPath);
+            assertTrue(assetResp.body().length > 0, "Expected non-empty body for " + assetPath);
+        }
+
         // Public HTMX portion scaling works and updates mention tooltips
         HttpResponse<String> scaledResp = client.send(
                 HttpRequest.newBuilder(uri("/recipes/sourdough-pancakes/ingredients?portions=4"))
