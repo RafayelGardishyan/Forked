@@ -41,13 +41,16 @@ It is built with Java 21, Javalin, Hibernate, PostgreSQL, JTE, and HTMX. Recipes
 
 ## Quick Start (`docker compose up`)
 
+Forked publishes a prebuilt multi-arch Docker image (`linux/amd64` and `linux/arm64`) to GitHub Container Registry: `ghcr.io/rafayelgardishyan/forked:latest`.
+
 Running the full stack (application + PostgreSQL) takes a single command:
 
 ```bash
+curl -O https://raw.githubusercontent.com/RafayelGardishyan/Forked/main/docker-compose.yaml
 docker compose up -d
 ```
 
-1. Wait a few seconds for the image to build and PostgreSQL to become healthy.
+1. Wait a few seconds for the image to pull and PostgreSQL to become healthy.
 2. Open **http://localhost:8080** in your browser.
    > Use `http://localhost:8080` (not `127.0.0.1`) so your browser allows WebAuthn passkeys over HTTP during local testing.
 3. Because no owner account exists yet, the app automatically redirects to `/login` for **Initial Setup**.
@@ -92,11 +95,13 @@ SITE_FOOTER_URL=https://example.com
 PUBLIC_BASE_URL=https://recipes.example.com
 ```
 
-Start or rebuild with:
+Start with:
 
 ```bash
-docker compose up -d --build
+docker compose up -d
 ```
+
+*(If you prefer building from source instead of pulling the prebuilt image, clone the repository, uncomment `build: .` in `docker-compose.yaml`, and run `docker compose up -d --build`.)*
 
 ### 2. Put it behind HTTPS (required for Passkeys)
 
@@ -151,8 +156,8 @@ cat recipes-backup.sql | docker compose exec -T db psql -U recipes recipes
 **Upgrade:**
 
 ```bash
-git pull
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 ```
 
 ## Configuration Reference

@@ -20,7 +20,9 @@ services:
       retries: 10
 
   app:
-    build: .
+    image: ghcr.io/rafayelgardishyan/forked:latest
+    # Uncomment to build from source instead of using the prebuilt image:
+    # build: .
     restart: unless-stopped
     depends_on:
       db:
