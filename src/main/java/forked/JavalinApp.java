@@ -18,6 +18,7 @@ import io.javalin.Javalin;
 import io.javalin.http.BadRequestResponse;
 import io.javalin.http.ForbiddenResponse;
 import io.javalin.http.HttpStatus;
+import io.javalin.http.NotFoundResponse;
 import io.javalin.http.staticfiles.Location;
 import io.javalin.rendering.template.JavalinJte;
 import org.eclipse.jetty.server.Connector;
@@ -77,8 +78,10 @@ public class JavalinApp {
                 });
                 config.jetty.addConnector((server, httpConfiguration) -> {
                     HttpConfiguration editorConfig = new HttpConfiguration(httpConfiguration);
-                    editorConfig.addCustomizer((connector, channelConfig, request) ->
-                            request.setAttribute(AccessControl.EDITOR_CONNECTOR_ATTR, Boolean.TRUE));
+                    editorConfig.addCustomizer((request, responseHeaders) -> {
+                        request.setAttribute(AccessControl.EDITOR_CONNECTOR_ATTR, Boolean.TRUE);
+                        return request;
+                    });
                     ServerConnector editorConnector = new ServerConnector(server, new HttpConnectionFactory(editorConfig));
                     editorConnector.setName(EDITOR_CONNECTOR_NAME);
                     editorConnector.setPort(editorPort);
@@ -86,7 +89,7 @@ public class JavalinApp {
                 });
             }
 
-            config.router.apiBuilder(() -> {
+            config.routes.apiBuilder(() -> {
                 get("/", recipeHandler::indexPage);
                 get(loginPath, authHandler::loginPage);
 
@@ -128,59 +131,86 @@ public class JavalinApp {
                     });
                 });
             });
-        });
 
-        // First-load setup gate: open the hidden login/setup page automatically until an owner passkey exists
-        app.before(ctx -> {
-            if (!accessControl.isPasskeyMode() || !"GET".equalsIgnoreCase(ctx.method().name())) {
-                return;
-            }
-            String reqPath = ctx.path();
-            if (reqPath.equals(loginPath)
-                    || reqPath.startsWith("/auth/")
-                    || reqPath.startsWith("/api/")
-                    || isStaticAssetPath(reqPath)) {
-                return;
-            }
-            if (!AuthRepository.hasAnyAccount()) {
-                if ("true".equalsIgnoreCase(ctx.header("HX-Request"))) {
-                    ctx.header("HX-Redirect", loginPath);
-                    ctx.status(HttpStatus.FOUND).skipRemainingHandlers();
-                } else {
-                    ctx.redirect(loginPath);
-                    ctx.skipRemainingHandlers();
+            // First-load setup gate: open the hidden login/setup page automatically until an owner passkey exists
+            config.routes.before(ctx -> {
+                if (!accessControl.isPasskeyMode() || !"GET".equalsIgnoreCase(ctx.method().name())) {
+                    return;
                 }
-            }
-        });
+                String reqPath = ctx.path();
+                if (reqPath.equals(loginPath)
+                        || reqPath.startsWith("/auth/")
+                        || reqPath.startsWith("/api/")
+                        || isStaticAssetPath(reqPath)) {
+                    return;
+                }
+                if (!AuthRepository.hasAnyAccount()) {
+                    if ("true".equalsIgnoreCase(ctx.header("HX-Request"))) {
+                        ctx.header("HX-Redirect", loginPath);
+                        ctx.status(HttpStatus.FOUND).skipRemainingHandlers();
+                    } else {
+                        ctx.redirect(loginPath);
+                        ctx.skipRemainingHandlers();
+                    }
+                }
+            });
 
-        // Baseline browser hardening headers on every response
-        app.after(ctx -> {
-            ctx.header("X-Content-Type-Options", "nosniff");
-            ctx.header("X-Frame-Options", "DENY");
-            ctx.header("Referrer-Policy", "same-origin");
-        });
+            // Baseline browser hardening headers on every response
+            config.routes.after(ctx -> {
+                ctx.header("X-Content-Type-Options", "nosniff");
+                ctx.header("X-Frame-Options", "DENY");
+                ctx.header("Referrer-Policy", "same-origin");
+            });
 
-        app.exception(ForbiddenResponse.class, (err, ctx) -> {
-            ctx.status(HttpStatus.FORBIDDEN);
-            if ("true".equalsIgnoreCase(ctx.header("HX-Request"))) {
-                ctx.html("<div class=\"alert-error\" role=\"alert\">" + err.getMessage() + "</div>");
-            } else if (ctx.path().startsWith("/auth/") || (ctx.header("Accept") != null && ctx.header("Accept").contains("application/json"))) {
-                ctx.json(Map.of("error", err.getMessage()));
-            } else {
-                ctx.result(err.getMessage());
-            }
-        });
+            config.routes.exception(ForbiddenResponse.class, (err, ctx) -> {
+                ctx.status(HttpStatus.FORBIDDEN);
+                if ("true".equalsIgnoreCase(ctx.header("HX-Request"))) {
+                    ctx.html("<div class=\"alert-error\" role=\"alert\">" + err.getMessage() + "</div>");
+                } else if (ctx.path().startsWith("/auth/") || (ctx.header("Accept") != null && ctx.header("Accept").contains("application/json"))) {
+                    ctx.json(Map.of("error", err.getMessage()));
+                } else {
+                    ctx.result(err.getMessage());
+                }
+            });
 
-        app.exception(BadRequestResponse.class, (err, ctx) -> {
-            ctx.status(HttpStatus.BAD_REQUEST);
-            if (ctx.path().startsWith("/auth/") || (ctx.header("Accept") != null && ctx.header("Accept").contains("application/json"))) {
-                ctx.json(Map.of("error", err.getMessage()));
-            } else {
-                ctx.result(err.getMessage());
-            }
+            config.routes.exception(BadRequestResponse.class, (err, ctx) -> {
+                ctx.status(HttpStatus.BAD_REQUEST);
+                if (ctx.path().startsWith("/auth/") || (ctx.header("Accept") != null && ctx.header("Accept").contains("application/json"))) {
+                    ctx.json(Map.of("error", err.getMessage()));
+                } else {
+                    ctx.result(err.getMessage());
+                }
+            });
+
+            config.routes.exception(NotFoundResponse.class, (err, ctx) -> renderNotFound(ctx, err.getMessage()));
+            config.routes.error(404, ctx -> renderNotFound(ctx, "Not found"));
         });
 
         return app;
+    }
+
+    private static void renderNotFound(io.javalin.http.Context ctx, String message) {
+        ctx.status(HttpStatus.NOT_FOUND);
+        String accept = ctx.header("Accept");
+        if (ctx.path().startsWith("/api/")
+                || ctx.path().startsWith("/auth/")
+                || (accept != null && accept.contains("application/json"))) {
+            ctx.json(Map.of("error", message != null ? message : "Not found"));
+            return;
+        }
+        String siteTitle = envOrDefault("SITE_TITLE", "Recipes");
+        String footerText = envOrDefault("SITE_FOOTER_TEXT", "");
+        String footerUrl = envOrDefault("SITE_FOOTER_URL", "");
+        ctx.render("notFound.jte", Map.of(
+                "siteTitle", siteTitle,
+                "footerText", footerText,
+                "footerUrl", footerUrl
+        ));
+    }
+
+    private static String envOrDefault(String name, String fallback) {
+        String raw = System.getenv(name);
+        return (raw == null || raw.isBlank()) ? fallback : raw.trim();
     }
 
     public static int getEditorLocalPort(Javalin app) {

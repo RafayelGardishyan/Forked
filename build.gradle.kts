@@ -35,7 +35,7 @@ repositories {
     mavenCentral()
 }
 
-val javalinVersion = "6.3.0"
+val javalinVersion = "7.3.0"
 val jteVersion = "3.1.16"
 val webauthn4jVersion = "0.28.5.RELEASE"
 val lombokVersion = "1.18.48"
@@ -48,8 +48,10 @@ val jteSourceDir = layout.projectDirectory.dir("src/main/jte")
 val jteGeneratedDir = layout.buildDirectory.dir("generated/sources/jte")
 
 dependencies {
-    implementation("io.javalin:javalin-bundle:$javalinVersion")
-    implementation("io.javalin:javalin-rendering:$javalinVersion")
+    implementation("io.javalin:javalin-bundle:$javalinVersion") {
+        exclude(group = "org.eclipse.jetty.toolchain", module = "jetty-jakarta-servlet-api")
+    }
+    implementation("io.javalin:javalin-rendering-jte:$javalinVersion")
     implementation("gg.jte:jte:$jteVersion")
     implementation("com.webauthn4j:webauthn4j-core:$webauthn4jVersion")
     compileOnly("org.projectlombok:lombok:$lombokVersion")

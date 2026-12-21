@@ -1325,6 +1325,41 @@ body {
     margin: 0;
 }
 
+.not-found-sheet {
+    text-align: center;
+    padding: 3rem 2.5rem;
+}
+
+.not-found-logo {
+    height: 6.5rem;
+    width: auto;
+    display: block;
+    margin: 0 auto 1.25rem;
+}
+
+.not-found-title {
+    font-size: 3rem;
+    margin: 0;
+}
+
+.not-found-rule {
+    height: 2px;
+    width: 4rem;
+    background: var(--accent);
+    margin: 1rem auto 1.25rem;
+}
+
+.not-found-message {
+    margin: 0 0 1.75rem;
+    font-size: 1.1rem;
+    color: var(--ink-muted);
+}
+
+.not-found-actions {
+    display: flex;
+    justify-content: center;
+}
+
 @media (max-width: 640px) {
     .auth-sheet {
         padding: 1.5rem 1.25rem 1.75rem;

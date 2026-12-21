@@ -348,6 +348,16 @@ class RecipeAppTest {
             assertTrue(assetResp.body().length > 0, "Expected non-empty body for " + assetPath);
         }
 
+        for (String missingPath : List.of("/no-such-page", "/recipes/does-not-exist")) {
+            HttpResponse<String> notFoundResp = client.send(
+                    HttpRequest.newBuilder(uri(missingPath)).GET().build(),
+                    HttpResponse.BodyHandlers.ofString()
+            );
+            assertEquals(404, notFoundResp.statusCode(), "Expected 404 for " + missingPath);
+            assertTrue(notFoundResp.body().contains("Oops, someone ate this page"));
+            assertTrue(notFoundResp.body().contains("/logo.svg"));
+        }
+
         // Public HTMX portion scaling works and updates mention tooltips
         HttpResponse<String> scaledResp = client.send(
                 HttpRequest.newBuilder(uri("/recipes/sourdough-pancakes/ingredients?portions=4"))
