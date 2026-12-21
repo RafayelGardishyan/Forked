@@ -1,8 +1,14 @@
-# Forked
+<p align="center">
+  <img src="img/logo.svg" alt="Forked logo" height="120">
+</p>
 
-[![CI](https://github.com/RafayelGardishyan/Forked/actions/workflows/ci.yml/badge.svg)](https://github.com/RafayelGardishyan/Forked/actions/workflows/ci.yml)
-[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
-[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/E4L62CSVI1)
+<h1 align="center">Forked</h1>
+
+<p align="center">
+  <a href="https://github.com/RafayelGardishyan/Forked/actions/workflows/ci.yml"><img src="https://github.com/RafayelGardishyan/Forked/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
+  <a href="https://ko-fi.com/E4L62CSVI1"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="ko-fi"></a>
+</p>
 
 A personal project for a **self-hosted personal recipe book**, designed to feel like a clean physical ring-binder recipe notebook on the web.
 
@@ -208,4 +214,4 @@ The HTML coverage report is written to `build/reports/jacoco/test/html/index.htm
 
 ## License
 
-GNU Affero General Public License v3.0 (AGPL-3.0-or-later). See [LICENSE](LICENSE).
+MIT License. See [LICENSE](LICENSE).
