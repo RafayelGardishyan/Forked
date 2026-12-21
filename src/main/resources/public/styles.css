@@ -1351,9 +1351,28 @@ body {
     .portion-reset,
     .site-footer,
     .site-footer-demo,
-    .ingredient-mention::after,
     .print-footer {
         display: none !important;
+    }
+    .ingredient-mention[data-amount]:not([data-amount=""])::after {
+        content: "(" attr(data-amount) ")" !important;
+        display: inline-block !important;
+        position: static !important;
+        left: auto !important;
+        bottom: auto !important;
+        transform: none !important;
+        margin-left: 0.25em !important;
+        padding: 0 !important;
+        background: transparent !important;
+        color: var(--ink-muted) !important;
+        border: none !important;
+        box-shadow: none !important;
+        font-family: var(--font-body) !important;
+        font-size: 0.9em !important;
+        font-weight: 400 !important;
+        line-height: inherit !important;
+        text-decoration: none !important;
+        white-space: normal !important;
     }
     /* Force pure block flow on all multi-page wrappers so Safari (macOS/iOS/iPadOS) and Firefox never produce a blank first page */
     .desk,
