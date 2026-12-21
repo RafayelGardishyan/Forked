@@ -66,12 +66,22 @@ public final class RecipeViewModels {
             Set<Character> populatedLetters,
             boolean canEdit,
             String loginPath,
+            boolean demoMode,
             IndexViewModel indexView,
             RecipeDetailModel detailView,
             RecipeFormModel formView
     ) {
-        public boolean demoMode() {
-            return loginPath == null || loginPath.isBlank();
+        public NotebookShellModel(
+                ViewKind kind,
+                Character activeLetter,
+                Set<Character> populatedLetters,
+                boolean canEdit,
+                String loginPath,
+                IndexViewModel indexView,
+                RecipeDetailModel detailView,
+                RecipeFormModel formView
+        ) {
+            this(kind, activeLetter, populatedLetters, canEdit, loginPath, false, indexView, detailView, formView);
         }
 
         public int demoResetMinutes() {

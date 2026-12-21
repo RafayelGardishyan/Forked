@@ -56,7 +56,7 @@ public class AuthHandler {
     }
 
     public void loginPage(Context ctx) {
-        if (accessControl.isDemoMode()) {
+        if (!accessControl.isPasskeyMode()) {
             ctx.redirect("/");
             return;
         }
@@ -139,8 +139,8 @@ public class AuthHandler {
     }
 
     private void rejectInDemoMode() {
-        if (accessControl.isDemoMode()) {
-            throw new ForbiddenResponse("Passkey authentication is disabled in demo mode.");
+        if (!accessControl.isPasskeyMode()) {
+            throw new ForbiddenResponse("Passkey authentication is disabled in this mode.");
         }
     }
 }

@@ -31,6 +31,10 @@ import io.javalin.http.ForbiddenResponse;
 import io.javalin.http.HttpStatus;
 import io.javalin.http.staticfiles.Location;
 import io.javalin.rendering.template.JavalinJte;
+import org.eclipse.jetty.server.Connector;
+import org.eclipse.jetty.server.HttpConfiguration;
+import org.eclipse.jetty.server.HttpConnectionFactory;
+import org.eclipse.jetty.server.ServerConnector;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -48,11 +52,23 @@ import static io.javalin.apibuilder.ApiBuilder.put;
  */
 public class JavalinApp {
 
+    public static final String PUBLIC_CONNECTOR_NAME = "public";
+    public static final String EDITOR_CONNECTOR_NAME = "editor";
+
     public static Javalin create() {
         return create(AccessControl.fromEnv(), new PasskeyService());
     }
 
     public static Javalin create(AccessControl accessControl, PasskeyService passkeyService) {
+        return create(accessControl, passkeyService, null, null);
+    }
+
+    public static Javalin create(
+            AccessControl accessControl,
+            PasskeyService passkeyService,
+            Integer publicPort,
+            Integer editorPort
+    ) {
         RecipeHandler recipeHandler = new RecipeHandler(accessControl);
         AuthHandler authHandler = new AuthHandler(accessControl, passkeyService);
         TemplateEngine templateEngine = createTemplateEngine();
@@ -61,6 +77,25 @@ public class JavalinApp {
         Javalin app = Javalin.create(config -> {
             config.staticFiles.add("/public", Location.CLASSPATH);
             config.fileRenderer(new JavalinJte(templateEngine));
+
+            if (editorPort != null) {
+                int resolvedPublicPort = publicPort != null ? publicPort : parseEnvPort("PORT", 8080);
+                config.jetty.addConnector((server, httpConfiguration) -> {
+                    ServerConnector publicConnector = new ServerConnector(server, new HttpConnectionFactory(httpConfiguration));
+                    publicConnector.setName(PUBLIC_CONNECTOR_NAME);
+                    publicConnector.setPort(resolvedPublicPort);
+                    return publicConnector;
+                });
+                config.jetty.addConnector((server, httpConfiguration) -> {
+                    HttpConfiguration editorConfig = new HttpConfiguration(httpConfiguration);
+                    editorConfig.addCustomizer((connector, channelConfig, request) ->
+                            request.setAttribute(AccessControl.EDITOR_CONNECTOR_ATTR, Boolean.TRUE));
+                    ServerConnector editorConnector = new ServerConnector(server, new HttpConnectionFactory(editorConfig));
+                    editorConnector.setName(EDITOR_CONNECTOR_NAME);
+                    editorConnector.setPort(editorPort);
+                    return editorConnector;
+                });
+            }
 
             config.router.apiBuilder(() -> {
                 get("/", recipeHandler::indexPage);
@@ -108,7 +143,7 @@ public class JavalinApp {
 
         // First-load setup gate: open the hidden login/setup page automatically until an owner passkey exists
         app.before(ctx -> {
-            if (accessControl.isDemoMode() || !"GET".equalsIgnoreCase(ctx.method().name())) {
+            if (!accessControl.isPasskeyMode() || !"GET".equalsIgnoreCase(ctx.method().name())) {
                 return;
             }
             String reqPath = ctx.path();
@@ -139,7 +174,7 @@ public class JavalinApp {
         app.exception(ForbiddenResponse.class, (err, ctx) -> {
             ctx.status(HttpStatus.FORBIDDEN);
             if ("true".equalsIgnoreCase(ctx.header("HX-Request"))) {
-                ctx.html("<div class=\"alert-error\" role=\"alert\">Sign in with your passkey to edit recipes.</div>");
+                ctx.html("<div class=\"alert-error\" role=\"alert\">" + err.getMessage() + "</div>");
             } else if (ctx.path().startsWith("/auth/") || (ctx.header("Accept") != null && ctx.header("Accept").contains("application/json"))) {
                 ctx.json(Map.of("error", err.getMessage()));
             } else {
@@ -157,6 +192,18 @@ public class JavalinApp {
         });
 
         return app;
+    }
+
+    public static int getEditorLocalPort(Javalin app) {
+        if (app.jettyServer() == null || app.jettyServer().server() == null) {
+            return -1;
+        }
+        for (Connector connector : app.jettyServer().server().getConnectors()) {
+            if (connector instanceof ServerConnector sc && EDITOR_CONNECTOR_NAME.equals(sc.getName())) {
+                return sc.getLocalPort();
+            }
+        }
+        return -1;
     }
 
     private static boolean isStaticAssetPath(String reqPath) {

@@ -29,7 +29,9 @@ It is built with Java 21, Javalin, Hibernate, PostgreSQL, JTE, and HTMX. Recipes
 - **Rich notebook step editor:** Auto-resizing step rows with `@ingredient` mention autocomplete, partial matching (e.g. `@Bananas` matches `Ripe Bananas`), sentence-aware capitalization, section dividers, drag-and-drop reordering, and clickable step-number toggles for flush-left intro/outro paragraphs.
 - **Metric & Imperial support with live unit toggle:** Author recipes in metric or imperial units with global ingredient history (automatically remembers your last used unit per ingredient), automatic formatting and underlining for Celsius and Fahrenheit temperatures (`180°C`, `350°F`) and durations (`5 minutes`, `10-15 min`, `2 hours`, `1 to 2 days`, `30 seconds`), and a footer toggle that converts weights, volumes, hover tooltips, and temperatures between Metric (°C) and Imperial (°F) on the fly.
 - **Print-ready recipes:** Dedicated Print button and print stylesheet with right-aligned yield and clean page footers.
-- **Zero-password Passkey auth:** First-load setup automatically opens the hidden login page until you register your owner passkey. Afterward, public pages contain no login link and reject all write requests.
+- **Two flexible authentication modes:**
+  - **Passkey login (default):** First-load setup automatically opens the hidden login page until you register your owner passkey. Afterward, public pages contain no login link and reject all write requests.
+  - **Separate editor port (`EDITOR_PORT`):** Optionally disable login altogether and expose `PORT` (`8080`) as strictly public read-only while serving the full editable UI on a second port (`EDITOR_PORT`, e.g. `8081`) behind your VPN, Tailscale, LAN, or reverse-proxy auth.
 
 ## Quick Start (`docker compose up`)
 
@@ -119,12 +121,12 @@ server {
 }
 ```
 
-### 3. Managing Passkeys & Signing In on Other Devices
+### 3. Authentication Modes: Passkey Login vs. Separate Editor Port
 
-- Unauthenticated visitors can browse, scale, and print recipes, and never see a login link.
-- To sign in from another browser or device, navigate directly to `https://recipes.example.com/login` (or your configured `LOGIN_PATH`).
-- While signed in, click **Account** on the index page (or visit `LOGIN_PATH`) to register additional device passkeys or sign out.
-- If you ever lose access to all passkeys, clear the `passkey_credentials` and `owner_accounts` tables in PostgreSQL to re-trigger the first-load setup page (your recipes remain untouched).
+Forked supports two ways to protect editing while keeping recipes publicly readable:
+
+- **Passkey login mode (default):** Leave `EDITOR_PORT` unset. Forked runs on a single port (`PORT=8080`). Unauthenticated visitors can browse, scale, and print recipes and never see a login link. To sign in from another browser or device, visit `https://recipes.example.com/login` (or your configured `LOGIN_PATH`). While signed in, click **Account** on the index page to register additional device passkeys or sign out. If you ever lose access to all passkeys, clear the `passkey_credentials` and `owner_accounts` tables in PostgreSQL to re-trigger the first-load setup page (your recipes remain untouched).
+- **Separate editor port mode (`EDITOR_PORT`):** Set `EDITOR_PORT=8081` (or any unused port) if you prefer network-level access control instead of passkey logins. `PORT` (`8080`) becomes strictly public read-only (spoofed headers cannot unlock editing, and `/login` is disabled), while `EDITOR_PORT` (`8081`) serves the full editable version. Expose `8080` publicly and restrict `8081` to your private network, Tailscale/WireGuard VPN, or an auth proxy such as Authelia.
 
 ### 4. Backups & Upgrades
 
@@ -151,7 +153,8 @@ docker compose up -d --build
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `PORT` | `8080` | HTTP port (inside container and host port in `docker-compose.yaml`) |
+| `PORT` | `8080` | HTTP port (public read-only when `EDITOR_PORT` is also set) |
+| `EDITOR_PORT` | *(unset)* | Optional second HTTP port for trusted read-write access without passkey login |
 | `POSTGRES_DB` | `recipes` | PostgreSQL database name (used by Docker Compose) |
 | `POSTGRES_USER` | `recipes` | PostgreSQL user (used by Docker Compose) |
 | `POSTGRES_PASSWORD` | `recipes` | PostgreSQL password (change in production) |

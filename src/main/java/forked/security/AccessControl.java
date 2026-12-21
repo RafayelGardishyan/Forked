@@ -28,30 +28,53 @@ import io.javalin.http.SameSite;
 import java.util.Optional;
 
 /**
- * Resolves owner edit permissions from the {@code HttpOnly; SameSite=Lax} session cookie
- * and manages the configurable hidden login path.
+ * Resolves owner edit permissions across all supported authentication modes:
+ * passkey session cookies (default), split-port editor listener ({@code EDITOR_PORT}),
+ * or open-access demo mode ({@code DEMO_MODE=true}).
  */
 public final class AccessControl {
 
     public static final String SESSION_COOKIE_NAME = "recipe_session";
+    public static final String EDITOR_CONNECTOR_ATTR = "forked.editorConnector";
     private static final String REQUEST_ACCOUNT_ATTR = "forked.authenticatedAccount";
     private static final String REQUEST_CHECKED_ATTR = "forked.authenticatedChecked";
     private static final int SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 
     private final String loginPath;
     private final boolean demoMode;
+    private final boolean splitPortMode;
 
     public AccessControl(String loginPath) {
-        this(loginPath, false);
+        this(loginPath, false, false);
     }
 
     public AccessControl(String loginPath, boolean demoMode) {
+        this(loginPath, demoMode, false);
+    }
+
+    public AccessControl(String loginPath, boolean demoMode, boolean splitPortMode) {
         this.loginPath = normalizeLoginPath(loginPath);
         this.demoMode = demoMode;
+        this.splitPortMode = !demoMode && splitPortMode;
     }
 
     public static AccessControl fromEnv() {
-        return new AccessControl(System.getenv("LOGIN_PATH"), forked.DemoMode.isEnabled());
+        boolean demo = forked.DemoMode.isEnabled();
+        boolean splitPort = !demo && parseOptionalEditorPort() != null;
+        return new AccessControl(System.getenv("LOGIN_PATH"), demo, splitPort);
+    }
+
+    public static Integer parseOptionalEditorPort() {
+        String raw = System.getenv("EDITOR_PORT");
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            int parsed = Integer.parseInt(raw.trim());
+            return parsed > 0 ? parsed : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     public String loginPath() {
@@ -62,8 +85,16 @@ public final class AccessControl {
         return demoMode;
     }
 
+    public boolean isSplitPortMode() {
+        return splitPortMode;
+    }
+
+    public boolean isPasskeyMode() {
+        return !demoMode && !splitPortMode;
+    }
+
     public Optional<OwnerAccount> authenticatedOwner(Context ctx) {
-        if (demoMode) {
+        if (!isPasskeyMode()) {
             return Optional.empty();
         }
         if (Boolean.TRUE.equals(ctx.attribute(REQUEST_CHECKED_ATTR))) {
@@ -77,11 +108,20 @@ public final class AccessControl {
     }
 
     public boolean canEdit(Context ctx) {
-        return demoMode || authenticatedOwner(ctx).isPresent();
+        if (demoMode) {
+            return true;
+        }
+        if (splitPortMode) {
+            return Boolean.TRUE.equals(ctx.req().getAttribute(EDITOR_CONNECTOR_ATTR));
+        }
+        return authenticatedOwner(ctx).isPresent();
     }
 
     public void requireWriteAccess(Context ctx) {
         if (!canEdit(ctx)) {
+            if (splitPortMode) {
+                throw new ForbiddenResponse("Read-only mode: editing is only enabled on the editor port.");
+            }
             throw new ForbiddenResponse("Sign in with your passkey to edit recipes.");
         }
     }

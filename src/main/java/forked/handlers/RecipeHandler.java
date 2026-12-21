@@ -97,6 +97,7 @@ public class RecipeHandler {
                 populatedLetters,
                 accessControl.canEdit(ctx),
                 effectiveLoginPath(),
+                accessControl.isDemoMode(),
                 indexView,
                 null,
                 null
@@ -133,6 +134,7 @@ public class RecipeHandler {
                 populatedLetters,
                 accessControl.canEdit(ctx),
                 effectiveLoginPath(),
+                accessControl.isDemoMode(),
                 null,
                 new RecipeDetailModel(recipe, portions),
                 null
@@ -159,6 +161,7 @@ public class RecipeHandler {
                 populatedLetters,
                 true,
                 effectiveLoginPath(),
+                accessControl.isDemoMode(),
                 null,
                 null,
                 RecipeFormModel.emptyNew()
@@ -181,6 +184,7 @@ public class RecipeHandler {
                 populatedLetters,
                 true,
                 effectiveLoginPath(),
+                accessControl.isDemoMode(),
                 null,
                 null,
                 RecipeFormModel.fromRecipe(recipe)
@@ -203,6 +207,7 @@ public class RecipeHandler {
                 populatedLetters,
                 true,
                 effectiveLoginPath(),
+                accessControl.isDemoMode(),
                 null,
                 null,
                 RecipeFormModel.forkFrom(source)
@@ -248,7 +253,7 @@ public class RecipeHandler {
                     "Demo limit reached (" + DemoMode.MAX_RECIPES + " recipes). Delete a recipe or wait for the next reset."
             );
             NotebookShellModel shell = new NotebookShellModel(
-                    ViewKind.FORM, null, populatedLetters, true, effectiveLoginPath(), null, null, limitForm
+                    ViewKind.FORM, null, populatedLetters, true, effectiveLoginPath(), accessControl.isDemoMode(), null, null, limitForm
             );
             ctx.status(HttpStatus.UNPROCESSABLE_CONTENT);
             renderShellOrPage(ctx, shell);
@@ -264,6 +269,7 @@ public class RecipeHandler {
                     populatedLetters,
                     true,
                     effectiveLoginPath(),
+                accessControl.isDemoMode(),
                     null,
                     null,
                     parsed.errorForm()
@@ -287,6 +293,7 @@ public class RecipeHandler {
                     populatedLetters,
                     true,
                     effectiveLoginPath(),
+                accessControl.isDemoMode(),
                     null,
                     new RecipeDetailModel(created, created.effectiveBasePortions()),
                     null
@@ -345,6 +352,7 @@ public class RecipeHandler {
                     populatedLetters,
                     true,
                     effectiveLoginPath(),
+                accessControl.isDemoMode(),
                     null,
                     null,
                     parsed.errorForm()
@@ -370,6 +378,7 @@ public class RecipeHandler {
                     populatedLetters,
                     true,
                     effectiveLoginPath(),
+                accessControl.isDemoMode(),
                     null,
                     new RecipeDetailModel(updated, updated.effectiveBasePortions()),
                     null
@@ -607,7 +616,7 @@ public class RecipeHandler {
     }
 
     private String effectiveLoginPath() {
-        return accessControl.isDemoMode() ? "" : accessControl.loginPath();
+        return accessControl.isPasskeyMode() ? accessControl.loginPath() : "";
     }
 
     private static boolean isHtmx(Context ctx) {

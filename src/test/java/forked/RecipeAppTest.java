@@ -611,6 +611,93 @@ class RecipeAppTest {
         }
     }
 
+    @Test
+    void splitPortModeServesReadOnlyOnPublicPortAndEditableOnEditorPort() throws Exception {
+        AccessControl splitAc = new AccessControl("/login", false, true);
+        Javalin splitApp = JavalinApp.create(splitAc, new PasskeyService(), 0, 0).start();
+        try {
+            int pubPort = splitApp.port();
+            int edPort = JavalinApp.getEditorLocalPort(splitApp);
+            assertTrue(edPort > 0 && edPort != pubPort);
+
+            // Public port opens directly (no /login redirect), is read-only, has no "+ New Recipe", no Account link, no Demo footer
+            HttpResponse<String> pubHome = client.send(
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + pubPort + "/")).GET().build(),
+                    HttpResponse.BodyHandlers.ofString()
+            );
+            assertEquals(200, pubHome.statusCode());
+            assertFalse(pubHome.body().contains("+ New Recipe"));
+            assertFalse(pubHome.body().contains("href=\"/login\""));
+            assertFalse(pubHome.body().contains("Demo site"));
+
+            // Spoofed forwarded headers on public port cannot unlock writes
+            HttpResponse<String> blockedCreate = client.send(
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + pubPort + "/recipes"))
+                            .header("Content-Type", "application/x-www-form-urlencoded")
+                            .header("X-Forwarded-For", "127.0.0.1")
+                            .POST(HttpRequest.BodyPublishers.ofString("name=Blocked&basePortions=2&portionType=PORTION"))
+                            .build(),
+                    HttpResponse.BodyHandlers.ofString()
+            );
+            assertEquals(403, blockedCreate.statusCode());
+
+            // /login redirects to / and /auth/* is disabled in split-port mode
+            assertEquals(302, client.send(
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + pubPort + "/login")).GET().build(),
+                    HttpResponse.BodyHandlers.ofString()
+            ).statusCode());
+            assertEquals(403, client.send(
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + edPort + "/auth/register/options"))
+                            .header("Content-Type", "application/json")
+                            .POST(HttpRequest.BodyPublishers.ofString("{}"))
+                            .build(),
+                    HttpResponse.BodyHandlers.ofString()
+            ).statusCode());
+
+            // Editor port renders "+ New Recipe" without Account link or Demo footer and allows creating recipes
+            HttpResponse<String> edHome = client.send(
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + edPort + "/")).GET().build(),
+                    HttpResponse.BodyHandlers.ofString()
+            );
+            assertEquals(200, edHome.statusCode());
+            assertTrue(edHome.body().contains("+ New Recipe"));
+            assertFalse(edHome.body().contains("href=\"/login\""));
+            assertFalse(edHome.body().contains("Demo site"));
+
+            String createForm = formBody(List.of(
+                    Map.entry("name", "Split Port Pasta"),
+                    Map.entry("basePortions", "2"),
+                    Map.entry("portionType", "PORTION"),
+                    Map.entry("ingredientName", "Pasta"),
+                    Map.entry("ingredientAmount", "8"),
+                    Map.entry("ingredientUnit", "OUNCES"),
+                    Map.entry("stepInstruction", "Boil @Pasta and finish at 350F.")
+            ));
+            HttpResponse<String> created = client.send(
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + edPort + "/recipes"))
+                            .header("Content-Type", "application/x-www-form-urlencoded")
+                            .header("HX-Request", "true")
+                            .POST(HttpRequest.BodyPublishers.ofString(createForm))
+                            .build(),
+                    HttpResponse.BodyHandlers.ofString()
+            );
+            assertEquals(201, created.statusCode());
+            assertTrue(created.body().contains("data-amount=\"8 oz\""));
+            assertTrue(created.body().contains("350°F"));
+
+            // Created recipe is visible read-only on public port
+            HttpResponse<String> pubDetail = client.send(
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + pubPort + "/recipes/split-port-pasta")).GET().build(),
+                    HttpResponse.BodyHandlers.ofString()
+            );
+            assertEquals(200, pubDetail.statusCode());
+            assertTrue(pubDetail.body().contains("Split Port Pasta"));
+            assertFalse(pubDetail.body().contains("/edit\""));
+        } finally {
+            splitApp.stop();
+        }
+    }
+
     private String registerPasskey(VirtualPasskey key, String username, String label, String existingCookie) throws Exception {
         Map<String, Object> optBody = new LinkedHashMap<>();
         if (username != null) {
