@@ -50,14 +50,35 @@ public class AppHibernateSessionFactory {
     }
 
     /**
-     * Ensures any pre-existing recipes have unique URL slugs and are synced
-     * into the global ingredient autocomplete dictionary on startup.
+     * Ensures any pre-existing databases drop stale enum CHECK constraints,
+     * generate unique URL slugs, and sync global ingredient autocomplete entries.
      */
     private static void backfillMetadata(SessionFactory factory) {
+        dropStaleEnumConstraints(factory);
         try {
             RecipeRepository.backfillSlugsAndIngredients(factory);
         } catch (Exception ex) {
             log.debug("Skipped slugs and global ingredients backfill: {}", ex.getMessage());
+        }
+    }
+
+    /**
+     * Hibernate {@code hbm2ddl.auto=update} creates CHECK constraints for enum
+     * columns on initial table creation but never updates them when new enum
+     * constants are added. Drop them on startup so upgrades stay seamless.
+     */
+    private static void dropStaleEnumConstraints(SessionFactory factory) {
+        String[] statements = {
+                "ALTER TABLE ingredients DROP CONSTRAINT IF EXISTS ingredients_default_unit_check",
+                "ALTER TABLE recipe_ingredient_items DROP CONSTRAINT IF EXISTS recipe_ingredient_items_unit_check",
+                "ALTER TABLE recipes DROP CONSTRAINT IF EXISTS recipes_portiontype_check"
+        };
+        for (String sql : statements) {
+            try {
+                factory.inTransaction(session -> session.createNativeMutationQuery(sql).executeUpdate());
+            } catch (Exception ex) {
+                log.debug("Skipped enum constraint cleanup ({}): {}", sql, ex.getMessage());
+            }
         }
     }
 }
