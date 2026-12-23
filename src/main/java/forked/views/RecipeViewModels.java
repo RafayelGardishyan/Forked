@@ -45,7 +45,7 @@ public final class RecipeViewModels {
     ) {
         public static GlobalIngredientDto fromEntity(Ingredient ing) {
             Unit u = ing.getDefaultUnit() != null ? ing.getDefaultUnit() : Unit.GRAMS;
-            return new GlobalIngredientDto(ing.getName(), u.name(), u.symbol());
+            return new GlobalIngredientDto(ing.getName(), u.name(), u.isText() ? "text" : u.symbol());
         }
     }
 

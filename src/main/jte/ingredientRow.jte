@@ -25,20 +25,29 @@ Licensed under the MIT License. See LICENSE in the project root for details.
     <div class="form-row ingredient-row" data-sortable-row>
         <button type="button" class="drag-handle" title="Drag to reorder" aria-label="Drag to reorder">&#8942;&#8942;</button>
         <input type="hidden" name="ingredientRowType" value="ITEM">
+        !{Unit selectedUnit = row.unit() != null ? row.unit() : Unit.GRAMS;}
+        !{boolean isTextUnit = selectedUnit.isText();}
         <input class="input ingredient-name-input"
                type="text"
                name="ingredientName"
                autocomplete="off"
                placeholder="Ingredient (e.g. Flour)"
                value="${row.name()}">
-        <input class="input"
-               type="number"
-               name="ingredientAmount"
-               placeholder="Amount"
-               step="any"
-               min="0"
-               value="${row.amount()}">
-        !{Unit selectedUnit = row.unit() != null ? row.unit() : Unit.GRAMS;}
+        @if(isTextUnit)
+            <input class="input ingredient-amount-input"
+                   type="text"
+                   name="ingredientAmount"
+                   placeholder="e.g. to taste"
+                   value="${row.amount()}">
+        @else
+            <input class="input ingredient-amount-input"
+                   type="number"
+                   name="ingredientAmount"
+                   placeholder="Amount"
+                   step="any"
+                   min="0"
+                   value="${row.amount()}">
+        @endif
         <div class="unit-combobox">
             <input type="hidden" name="ingredientUnit" value="${selectedUnit.name()}">
             <input class="input unit-search-input"

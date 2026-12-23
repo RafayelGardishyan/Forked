@@ -254,7 +254,13 @@ public final class StepTokenizer {
     }
 
     private static String formatSingleAmount(IngredientItem item, int basePortions, int targetPortions) {
-        if (item == null || item.getAmount() == null) {
+        if (item == null) {
+            return "";
+        }
+        if (item.hasAmountText()) {
+            return item.getAmountText().trim();
+        }
+        if (item.getAmount() == null) {
             return "";
         }
         String amount = item.formattedScaledAmount(basePortions, targetPortions);

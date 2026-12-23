@@ -62,7 +62,9 @@ Licensed under the MIT License. See LICENSE in the project root for details.
                     !{String amt = item.formattedScaledAmount(basePortions, targetPortions);}
                     <li class="ingredient-item">
                         <span>${TextFormat.titleCase(item.getName())}</span>
-                        @if(item.getAmount() != null)
+                        @if(item.hasAmountText())
+                            <span class="ingredient-qty ingredient-qty--text">${item.getAmountText()}</span>
+                        @elseif(item.getAmount() != null)
                             <span class="ingredient-qty"
                                   data-base-amount="${item.formattedAmount()}"
                                   data-unit-singular="${item.getUnit() != null ? item.getUnit().singularSymbol() : ""}"

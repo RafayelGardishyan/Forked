@@ -493,8 +493,14 @@ public class RecipeHandler {
             }
             if (iAmt.isEmpty()) {
                 if (error == null) {
-                    error = "Please enter an amount for '" + iName + "'.";
+                    error = unit.isText()
+                            ? "Please enter a text amount (e.g. 'to taste') for '" + iName + "'."
+                            : "Please enter an amount for '" + iName + "'.";
                 }
+                continue;
+            }
+            if (unit.isText()) {
+                parsedIngredients.add(IngredientItem.textIngredient(iName, iAmt));
                 continue;
             }
             try {

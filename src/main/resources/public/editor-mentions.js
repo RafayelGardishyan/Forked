@@ -94,11 +94,42 @@
         { value: "LEAVES", symbol: "leaves", label: "Leaves", aliases: ["leaf", "leaves"] },
         { value: "CANS", symbol: "cans", label: "Cans", aliases: ["can", "cans"] },
         { value: "PACKETS", symbol: "packets", label: "Packets", aliases: ["packet", "packets", "pack", "packs"] },
-        { value: "DROPS", symbol: "drops", label: "Drops", aliases: ["drop", "drops"] }
+        { value: "DROPS", symbol: "drops", label: "Drops", aliases: ["drop", "drops"] },
+        { value: "TEXT", symbol: "", label: "Text (e.g. to taste)", aliases: ["text", "custom", "note", "to taste", "taste", "as needed", "free", "none", "qb"] }
     ];
 
     function findUnitByEnum(enumName) {
         return UNIT_CATALOG.find((u) => u.value === enumName) || null;
+    }
+
+    function syncAmountInputMode(row, enumName) {
+        if (!row) {
+            return;
+        }
+        const amtInput = row.querySelector('input[name="ingredientAmount"]');
+        if (!amtInput) {
+            return;
+        }
+        const isText = enumName === "TEXT";
+        if (isText) {
+            if (amtInput.type !== "text") {
+                amtInput.type = "text";
+            }
+            amtInput.removeAttribute("step");
+            amtInput.removeAttribute("min");
+            amtInput.placeholder = "e.g. to taste";
+        } else {
+            const currentVal = (amtInput.value || "").trim();
+            if (currentVal && Number.isNaN(Number(currentVal.replace(",", ".")))) {
+                amtInput.value = "";
+            }
+            if (amtInput.type !== "number") {
+                amtInput.type = "number";
+            }
+            amtInput.setAttribute("step", "any");
+            amtInput.setAttribute("min", "0");
+            amtInput.placeholder = "Amount";
+        }
     }
 
     function setRowUnit(row, enumName) {
@@ -106,30 +137,35 @@
             return;
         }
         const unitObj = findUnitByEnum(enumName);
+        const resolvedEnum = unitObj ? unitObj.value : enumName;
         const hiddenInput = row.querySelector('input[name="ingredientUnit"]');
         const searchInput = row.querySelector(".unit-search-input");
         const selectEl = row.querySelector('select[name="ingredientUnit"]');
         if (hiddenInput) {
-            hiddenInput.value = unitObj ? unitObj.value : enumName;
+            hiddenInput.value = resolvedEnum;
         }
         if (searchInput && unitObj) {
             searchInput.value = unitObj.label;
             searchInput.dataset.unitSymbol = unitObj.symbol;
         }
         if (selectEl) {
-            selectEl.value = enumName;
+            selectEl.value = resolvedEnum;
         }
+        syncAmountInputMode(row, resolvedEnum);
     }
 
     function getUnitSymbolForRow(row) {
         if (!row) {
             return "";
         }
+        const hiddenInput = row.querySelector('input[name="ingredientUnit"]');
+        if (hiddenInput && hiddenInput.value === "TEXT") {
+            return "";
+        }
         const searchInput = row.querySelector(".unit-search-input");
-        if (searchInput && searchInput.dataset && searchInput.dataset.unitSymbol) {
+        if (searchInput && searchInput.dataset && "unitSymbol" in searchInput.dataset) {
             return searchInput.dataset.unitSymbol;
         }
-        const hiddenInput = row.querySelector('input[name="ingredientUnit"]');
         if (hiddenInput) {
             const unitObj = findUnitByEnum(hiddenInput.value);
             if (unitObj) {
@@ -482,6 +518,15 @@
             }
             syncAndHighlightStepEditor(editor, false);
         });
+        const ingRows = scope.querySelectorAll
+            ? scope.querySelectorAll(".ingredient-row")
+            : [];
+        ingRows.forEach((row) => {
+            const hiddenInput = row.querySelector('input[name="ingredientUnit"]');
+            if (hiddenInput) {
+                syncAmountInputMode(row, hiddenInput.value);
+            }
+        });
     }
 
     function refreshFormStepEditors(el) {
@@ -695,7 +740,7 @@
 
         const items = matches.map((u) => ({
             label: u.label,
-            meta: u.symbol,
+            meta: u.value === "TEXT" ? "text" : u.symbol,
             value: u.value
         }));
 
@@ -858,6 +903,12 @@
             }
             closeMenu();
             refreshFormStepEditors(input);
+            if (item.value === "TEXT" && row) {
+                const amtInput = row.querySelector('input[name="ingredientAmount"]');
+                if (amtInput && !amtInput.value) {
+                    amtInput.focus();
+                }
+            }
         }
     }
 

@@ -441,6 +441,88 @@ class RecipeAppTest {
         assertEquals("pt", Unit.PINTS.symbol());
         assertEquals("qt", Unit.QUARTS.symbol());
         assertEquals("gal", Unit.GALLONS.symbol());
+        assertTrue(Unit.TEXT.isText());
+        assertEquals("", Unit.TEXT.symbol());
+        assertEquals("Text (e.g. to taste)", Unit.TEXT.displayName());
+    }
+
+    @Test
+    void textUnitIngredientsPersistRenderInTooltipsAndDoNotScale() throws Exception {
+        String sessionCookie = registerPasskey(VirtualPasskey.generate(), "owner", "Primary", null);
+
+        String createForm = formBody(List.of(
+                Map.entry("name", "Roast Potatoes"),
+                Map.entry("basePortions", "2"),
+                Map.entry("portionType", "PORTION"),
+                Map.entry("ingredientRowType", "ITEM"),
+                Map.entry("ingredientName", "Potatoes"),
+                Map.entry("ingredientAmount", "500"),
+                Map.entry("ingredientUnit", "GRAMS"),
+                Map.entry("ingredientRowType", "ITEM"),
+                Map.entry("ingredientName", "Sea Salt"),
+                Map.entry("ingredientAmount", "to taste"),
+                Map.entry("ingredientUnit", "TEXT"),
+                Map.entry("ingredientRowType", "ITEM"),
+                Map.entry("ingredientName", "Olive Oil"),
+                Map.entry("ingredientAmount", "enough to coat"),
+                Map.entry("ingredientUnit", "TEXT"),
+                Map.entry("stepRowType", "STEP"),
+                Map.entry("stepInstruction", "Toss @Potatoes with @Olive Oil and season with @Sea Salt.")
+        ));
+
+        HttpResponse<String> createResp = client.send(
+                HttpRequest.newBuilder(uri("/recipes"))
+                        .header("Cookie", sessionCookie)
+                        .header("Content-Type", "application/x-www-form-urlencoded")
+                        .header("HX-Request", "true")
+                        .POST(HttpRequest.BodyPublishers.ofString(createForm))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString()
+        );
+        assertEquals(201, createResp.statusCode(), createResp.body());
+        assertTrue(createResp.body().contains("ingredient-qty--text\">to taste</span>"));
+        assertTrue(createResp.body().contains("ingredient-qty--text\">enough to coat</span>"));
+        assertTrue(createResp.body().contains("data-amount=\"to taste\">sea salt</span>"));
+        assertTrue(createResp.body().contains("data-amount=\"enough to coat\">olive oil</span>"));
+
+        // Scaling portions scales numeric ingredients but leaves text amounts unchanged
+        HttpResponse<String> scaledResp = client.send(
+                HttpRequest.newBuilder(uri("/recipes/roast-potatoes/ingredients?portions=4"))
+                        .header("HX-Request", "true")
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString()
+        );
+        assertEquals(200, scaledResp.statusCode());
+        assertTrue(scaledResp.body().contains("1000"));
+        assertTrue(scaledResp.body().contains("ingredient-qty--text\">to taste</span>"));
+        assertTrue(scaledResp.body().contains("data-amount=\"to taste\">sea salt</span>"));
+
+        // Edit form renders text amount input with type="text"
+        HttpResponse<String> editResp = client.send(
+                HttpRequest.newBuilder(uri("/recipes/roast-potatoes/edit"))
+                        .header("Cookie", sessionCookie)
+                        .header("HX-Request", "true")
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString()
+        );
+        assertEquals(200, editResp.statusCode());
+        assertTrue(editResp.body().contains("value=\"to taste\""));
+        assertTrue(editResp.body().contains("value=\"TEXT\""));
+        assertTrue(editResp.body().contains("placeholder=\"e.g. to taste\""));
+
+        // Global ingredient dictionary remembers TEXT default unit
+        HttpResponse<String> ingJson = client.send(
+                HttpRequest.newBuilder(uri("/api/ingredients"))
+                        .header("Accept", "application/json")
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString()
+        );
+        assertEquals(200, ingJson.statusCode());
+        assertTrue(ingJson.body().contains("\"Sea Salt\""));
+        assertTrue(ingJson.body().contains("\"unit\":\"TEXT\""));
     }
 
     @Test

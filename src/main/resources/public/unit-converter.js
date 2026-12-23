@@ -225,7 +225,7 @@
     function applyToRoot(root) {
         const scope = root && root.querySelectorAll ? root : document;
 
-        scope.querySelectorAll(".ingredient-qty").forEach((el) => {
+        scope.querySelectorAll(".ingredient-qty:not(.ingredient-qty--text)").forEach((el) => {
             if (!el.dataset.originalText) {
                 el.dataset.originalText = el.textContent.replace(/\s+/g, " ").trim();
             }

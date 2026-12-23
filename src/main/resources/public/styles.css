@@ -675,6 +675,13 @@ body {
     font-variant-numeric: tabular-nums;
 }
 
+.ingredient-qty--text {
+    font-weight: 500;
+    font-style: italic;
+    white-space: normal;
+    text-align: right;
+}
+
 /* Viewer numbered preparation steps + section dividers */
 .preparation-flow {
     counter-reset: viewer-step;

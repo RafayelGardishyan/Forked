@@ -41,7 +41,10 @@ public enum Unit {
     LEAVES("leaf", "leaves", "Leaves"),
     CANS("can", "cans", "Cans"),
     PACKETS("packet", "packets", "Packets"),
-    DROPS("drop", "drops", "Drops");
+    DROPS("drop", "drops", "Drops"),
+
+    // Free-form text amount (e.g. "to taste", "enough to cover")
+    TEXT("", "", "Text (e.g. to taste)");
 
     private final String singularSymbol;
     private final String pluralSymbol;
@@ -67,5 +70,9 @@ public enum Unit {
 
     public String displayName() {
         return displayName;
+    }
+
+    public boolean isText() {
+        return this == TEXT;
     }
 }

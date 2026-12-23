@@ -34,29 +34,50 @@ public class IngredientItem {
     @Column(name = "unit")
     private Unit unit;
 
+    @Column(name = "amount_text")
+    private String amountText;
+
     protected IngredientItem() {} // required by Hibernate
 
-    private IngredientItem(boolean sectionHeader, String name, BigDecimal amount, Unit unit) {
+    private IngredientItem(boolean sectionHeader, String name, BigDecimal amount, Unit unit, String amountText) {
         this.sectionHeader = sectionHeader;
         this.name = name;
         this.amount = amount;
         this.unit = unit;
+        this.amountText = amountText;
     }
 
     public static IngredientItem ingredient(String name, BigDecimal amount, Unit unit) {
-        return new IngredientItem(false, name, amount, unit == null ? Unit.GRAMS : unit);
+        return new IngredientItem(false, name, amount, unit == null ? Unit.GRAMS : unit, null);
+    }
+
+    public static IngredientItem textIngredient(String name, String amountText) {
+        return new IngredientItem(false, name, null, Unit.TEXT, amountText);
     }
 
     public static IngredientItem section(String title) {
-        return new IngredientItem(true, title, null, null);
+        return new IngredientItem(true, title, null, null, null);
+    }
+
+    public boolean hasAmountText() {
+        return !sectionHeader && unit == Unit.TEXT && amountText != null && !amountText.isBlank();
     }
 
     public String formattedAmount() {
+        if (hasAmountText()) {
+            return amountText.trim();
+        }
         return formatDecimal(amount);
     }
 
     public String formattedScaledAmount(int basePortions, int targetPortions) {
-        if (sectionHeader || amount == null) {
+        if (sectionHeader) {
+            return "";
+        }
+        if (hasAmountText()) {
+            return amountText.trim();
+        }
+        if (amount == null) {
             return "";
         }
         if (basePortions <= 0 || targetPortions <= 0 || basePortions == targetPortions) {
