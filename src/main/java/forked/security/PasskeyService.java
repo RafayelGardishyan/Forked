@@ -353,11 +353,13 @@ public final class PasskeyService {
     }
 
     public static String resolveRpId(Context ctx) {
-        String envRpId = System.getenv("WEBAUTHN_RP_ID");
+        return resolveRpId(System.getenv("WEBAUTHN_RP_ID"), resolveHost(ctx));
+    }
+
+    static String resolveRpId(String envRpId, String host) {
         if (envRpId != null && !envRpId.isBlank()) {
             return envRpId.trim();
         }
-        String host = resolveHost(ctx);
         if (host.startsWith("[")) {
             int close = host.indexOf(']');
             return close > 0 ? host.substring(1, close) : host;
@@ -367,7 +369,10 @@ public final class PasskeyService {
     }
 
     public static String resolveOrigin(Context ctx) {
-        String envOrigin = System.getenv("WEBAUTHN_ORIGIN");
+        return resolveOrigin(System.getenv("WEBAUTHN_ORIGIN"), AccessControl.isHttpsRequest(ctx), resolveHost(ctx));
+    }
+
+    static String resolveOrigin(String envOrigin, boolean https, String host) {
         if (envOrigin != null && !envOrigin.isBlank()) {
             String trimmed = envOrigin.trim();
             while (trimmed.endsWith("/")) {
@@ -375,8 +380,7 @@ public final class PasskeyService {
             }
             return trimmed;
         }
-        String scheme = AccessControl.isHttpsRequest(ctx) ? "https" : "http";
-        String host = resolveHost(ctx);
+        String scheme = https ? "https" : "http";
         return scheme + "://" + host;
     }
 

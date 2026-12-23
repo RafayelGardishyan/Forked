@@ -158,11 +158,16 @@ public final class StepTokenizer {
                 }
             }
 
-            // Also include singular/plural variants for single words (e.g. "Banana" <-> "Bananas")
+            // Also include singular/plural variants for single words (e.g. "Banana" <-> "Bananas", "Potatoes" -> "Potato", "Berries" -> "Berry")
             Set<String> withInflections = new LinkedHashSet<>(phrases);
             for (String w : words) {
                 if (w.length() >= 3) {
-                    if (w.endsWith("s") && !w.endsWith("ss")) {
+                    String lw = w.toLowerCase(Locale.ROOT);
+                    if (lw.endsWith("ies") && w.length() >= 4) {
+                        withInflections.add(w.substring(0, w.length() - 3) + "y");
+                    } else if ((lw.endsWith("oes") || lw.endsWith("ches") || lw.endsWith("shes") || lw.endsWith("xes")) && w.length() >= 4) {
+                        withInflections.add(w.substring(0, w.length() - 2));
+                    } else if (lw.endsWith("s") && !lw.endsWith("ss")) {
                         withInflections.add(w.substring(0, w.length() - 1));
                     } else {
                         withInflections.add(w + "s");

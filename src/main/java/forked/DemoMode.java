@@ -36,7 +36,10 @@ public final class DemoMode {
     }
 
     public static int resetIntervalMinutes() {
-        String raw = System.getenv("DEMO_RESET_MINUTES");
+        return parseResetIntervalMinutes(System.getenv("DEMO_RESET_MINUTES"));
+    }
+
+    static int parseResetIntervalMinutes(String raw) {
         if (raw == null || raw.isBlank()) {
             return 5;
         }

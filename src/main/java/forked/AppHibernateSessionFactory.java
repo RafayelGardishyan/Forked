@@ -17,7 +17,9 @@ import org.hibernate.cfg.Configuration;
  * Supports injecting an in-memory factory during automated tests.
  */
 @Slf4j
-public class AppHibernateSessionFactory {
+public final class AppHibernateSessionFactory {
+
+    private AppHibernateSessionFactory() {}
 
     private static volatile SessionFactory sessionFactory;
 

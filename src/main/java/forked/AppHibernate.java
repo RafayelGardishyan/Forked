@@ -12,7 +12,9 @@ import org.hibernate.Session;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
-public class AppHibernate {
+public final class AppHibernate {
+
+    private AppHibernate() {}
 
     public static void inTransaction(Consumer<Session> consumer) {
         AppHibernateSessionFactory.getSessionFactory().inTransaction(consumer);

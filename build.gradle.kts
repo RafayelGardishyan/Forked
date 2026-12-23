@@ -113,6 +113,12 @@ jacoco {
     toolVersion = "0.8.13"
 }
 
+val jacocoExcludes = listOf(
+    "gg/jte/generated/**",
+    "forked/RecipeQueries_*.class",
+    "forked/models/*_.class"
+)
+
 tasks.jacocoTestReport {
     dependsOn(tasks.test)
     reports {
@@ -122,11 +128,37 @@ tasks.jacocoTestReport {
     classDirectories.setFrom(
         files(classDirectories.files.map {
             fileTree(it) {
-                exclude(
-                    "gg/jte/generated/**",
-                    "forked/RecipeQueries_*.class"
-                )
+                exclude(jacocoExcludes)
             }
         })
     )
+}
+
+tasks.jacocoTestCoverageVerification {
+    dependsOn(tasks.test)
+    classDirectories.setFrom(
+        files(classDirectories.files.map {
+            fileTree(it) {
+                exclude(jacocoExcludes)
+            }
+        })
+    )
+    violationRules {
+        rule {
+            limit {
+                counter = "LINE"
+                value = "COVEREDRATIO"
+                minimum = "0.95".toBigDecimal()
+            }
+            limit {
+                counter = "INSTRUCTION"
+                value = "COVEREDRATIO"
+                minimum = "0.95".toBigDecimal()
+            }
+        }
+    }
+}
+
+tasks.check {
+    dependsOn(tasks.jacocoTestCoverageVerification)
 }

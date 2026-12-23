@@ -93,7 +93,10 @@ public final class RecipeViewModels {
         }
 
         public String publicBaseUrl() {
-            String env = System.getenv("PUBLIC_BASE_URL");
+            return normalizePublicBaseUrl(System.getenv("PUBLIC_BASE_URL"));
+        }
+
+        static String normalizePublicBaseUrl(String env) {
             if (env == null || env.isBlank()) {
                 return "";
             }
@@ -105,7 +108,10 @@ public final class RecipeViewModels {
         }
 
         public String publicPageUrl() {
-            String base = publicBaseUrl();
+            return publicPageUrl(publicBaseUrl());
+        }
+
+        String publicPageUrl(String base) {
             if (kind == ViewKind.DETAIL && detailView != null && detailView.recipe().getId() != null) {
                 return base + "/recipes/" + detailView.recipe().routeKey();
             }
@@ -113,14 +119,17 @@ public final class RecipeViewModels {
         }
 
         public String publicPageDisplayUrl() {
-            String url = publicPageUrl();
-            return url.replaceFirst("^https?://", "");
+            return publicPageUrl().replaceFirst("^https?://", "");
         }
 
         public String printFooterLeftText() {
+            return printFooterLeftText(footerText());
+        }
+
+        static String printFooterLeftText(String configuredFooterText) {
             int year = java.time.Year.now().getValue();
-            if (!footerText().isEmpty()) {
-                return "\u00A9 " + footerText() + " " + year;
+            if (configuredFooterText != null && !configuredFooterText.isEmpty()) {
+                return "\u00A9 " + configuredFooterText + " " + year;
             }
             return "Created by Rafayel Gardishyan";
         }
@@ -161,7 +170,7 @@ public final class RecipeViewModels {
                     }""".formatted(left, right);
         }
 
-        private static String escapeCssString(String raw) {
+        static String escapeCssString(String raw) {
             if (raw == null) {
                 return "";
             }

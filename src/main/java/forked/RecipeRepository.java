@@ -24,7 +24,9 @@ import java.util.Set;
 /**
  * Persistence operations for recipes, unique URL slugs, and the global ingredient dictionary.
  */
-public class RecipeRepository {
+public final class RecipeRepository {
+
+    private RecipeRepository() {}
 
     public static List<Recipe> findAll(String searchQuery) {
         return AppHibernate.fromTransaction(session -> {

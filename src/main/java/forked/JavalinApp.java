@@ -42,7 +42,9 @@ import static io.javalin.apibuilder.ApiBuilder.put;
  * and the first-load passkey setup redirect.
  */
 @Slf4j
-public class JavalinApp {
+public final class JavalinApp {
+
+    private JavalinApp() {}
 
     public static final String PUBLIC_CONNECTOR_NAME = "public";
     public static final String EDITOR_CONNECTOR_NAME = "editor";
@@ -206,7 +208,7 @@ public class JavalinApp {
         ctx.result(message);
     }
 
-    private static String friendlyServerErrorMessage(Throwable err) {
+    static String friendlyServerErrorMessage(Throwable err) {
         Throwable cursor = err;
         while (cursor != null) {
             String className = cursor.getClass().getName();
@@ -279,7 +281,10 @@ public class JavalinApp {
     }
 
     static int parseEnvPort(String envName, int fallback) {
-        String raw = System.getenv(envName);
+        return parsePort(System.getenv(envName), fallback);
+    }
+
+    static int parsePort(String raw, int fallback) {
         if (raw == null || raw.isBlank()) {
             return fallback;
         }

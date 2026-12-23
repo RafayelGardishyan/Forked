@@ -26,7 +26,9 @@ import java.util.Optional;
  * Persistence operations for the owner account, WebAuthn passkeys, and hashed session cookies.
  * Raw session tokens are returned only once on creation and never stored in plaintext.
  */
-public class AuthRepository {
+public final class AuthRepository {
+
+    private AuthRepository() {}
 
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final Duration SESSION_TTL = Duration.ofDays(30);

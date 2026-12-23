@@ -9,6 +9,7 @@ package forked;
 
 import forked.security.AccessControl;
 import forked.security.PasskeyService;
+import io.javalin.Javalin;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -16,24 +17,31 @@ import lombok.extern.slf4j.Slf4j;
  * Configures the HTTP server, hidden passkey login path, and graceful shutdown hooks.
  */
 @Slf4j
-public class Main {
+public final class Main {
+
+    private Main() {}
+
     public static void main(String[] args) {
         int port = JavalinApp.parseEnvPort("PORT", 8080);
         Integer editorPort = AccessControl.parseOptionalEditorPort();
         AccessControl accessControl = AccessControl.fromEnv();
+        var app = startServer(accessControl, new PasskeyService(), port, editorPort);
+
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> shutdownServer(app), "shutdown-hook"));
+    }
+
+    static Javalin startServer(
+            AccessControl accessControl,
+            PasskeyService passkeyService,
+            int port,
+            Integer editorPort
+    ) {
         if (accessControl.isDemoMode()) {
             DemoMode.seedAndScheduleReset();
         }
-        var app = accessControl.isSplitPortMode()
-                ? JavalinApp.create(accessControl, new PasskeyService(), port, editorPort).start()
-                : JavalinApp.create(accessControl, new PasskeyService()).start(port);
-
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            log.info("Shutting down recipe notebook...");
-            DemoMode.shutdown();
-            app.stop();
-            AppHibernateSessionFactory.setSessionFactory(null);
-        }, "shutdown-hook"));
+        Javalin app = accessControl.isSplitPortMode()
+                ? JavalinApp.create(accessControl, passkeyService, port, editorPort).start()
+                : JavalinApp.create(accessControl, passkeyService).start(port);
 
         if (accessControl.isDemoMode()) {
             log.info("Recipe notebook DEMO running on http://localhost:{} (open editing, resets every {} min)",
@@ -44,6 +52,15 @@ public class Main {
         } else {
             log.info("Recipe notebook running on http://localhost:{} (hidden passkey login: {})",
                     app.port(), accessControl.loginPath());
+        }
+        return app;
+    }
+
+    static void shutdownServer(Javalin app) {
+        log.info("Shutting down recipe notebook...");
+        DemoMode.shutdown();
+        if (app != null) {
+            app.stop();
         }
     }
 }

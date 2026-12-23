@@ -75,6 +75,55 @@ jobs:
             build/reports/jacoco/test/
           retention-days: 14
 
+  coverage-badge:
+    name: Update Coverage Badge
+    runs-on: ubuntu-latest
+    needs: [test]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'RafayelGardishyan/Forked'
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download coverage report
+        uses: actions/download-artifact@v4
+        with:
+          name: test-and-coverage-reports
+          path: coverage-artifacts
+
+      - name: Publish Shields.io coverage JSON to badges branch
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, xml.etree.ElementTree as ET
+
+          report = pathlib.Path("coverage-artifacts/jacoco/test/jacocoTestReport.xml")
+          if not report.exists():
+              report = pathlib.Path("coverage-artifacts/build/reports/jacoco/test/jacocoTestReport.xml")
+          root = ET.parse(report).getroot()
+          line_counter = next(c for c in root.findall("counter") if c.attrib["type"] == "LINE")
+          missed = int(line_counter.attrib["missed"])
+          covered = int(line_counter.attrib["covered"])
+          pct = (100.0 * covered / (missed + covered)) if (missed + covered) else 0.0
+          color = "brightgreen" if pct >= 95 else ("green" if pct >= 90 else ("yellowgreen" if pct >= 80 else "orange"))
+
+          out_dir = pathlib.Path("badge-out")
+          out_dir.mkdir(exist_ok=True)
+          (out_dir / "coverage.json").write_text(json.dumps({
+              "schemaVersion": 1,
+              "label": "coverage",
+              "message": f"{pct:.1f}%",
+              "color": color
+          }) + "\n", encoding="utf-8")
+          print(f"Generated coverage.json: {pct:.1f}% ({color})")
+          PY
+
+          cd badge-out
+          git init -b badges
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add coverage.json
+          git commit -m "chore: update coverage badge"
+          git push --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/badges
+
   docker:
     name: Docker Build Check
     runs-on: ubuntu-latest

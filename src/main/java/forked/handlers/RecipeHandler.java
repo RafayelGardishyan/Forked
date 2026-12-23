@@ -234,12 +234,24 @@ public class RecipeHandler {
 
         if (accessControl.isDemoMode() && RecipeRepository.findAll(null).size() >= DemoMode.MAX_RECIPES) {
             Set<Character> populatedLetters = RecipeViewModels.computePopulatedLetters(RecipeRepository.findAll(null));
-            RecipeFormModel limitForm = new RecipeFormModel(
+            ParsedForm attempted = parseForm(ctx, null, null);
+            String limitMessage = "Demo limit reached (" + DemoMode.MAX_RECIPES
+                    + " recipes). Delete a recipe or wait for the next reset.";
+            RecipeFormModel limitForm = attempted.errorForm() != null
+                    ? new RecipeFormModel(
+                    null, null, attempted.errorForm().isFork(), attempted.errorForm().forkedFromSlug(),
+                    attempted.errorForm().name(), attempted.errorForm().variant(),
+                    attempted.errorForm().basePortions(), attempted.errorForm().portionType(),
+                    attempted.errorForm().ingredients(), attempted.errorForm().steps(),
+                    limitMessage
+            )
+                    : new RecipeFormModel(
                     null, null, false, null,
-                    ctx.formParam("name"), ctx.formParam("variant"),
-                    2, Recipe.PortionType.PORTION,
-                    List.of(IngredientFormRow.emptyItem()), List.of(StepFormRow.emptyStep()),
-                    "Demo limit reached (" + DemoMode.MAX_RECIPES + " recipes). Delete a recipe or wait for the next reset."
+                    cleanWhitespace(ctx.formParam("name")), cleanWhitespace(ctx.formParam("variant")),
+                    attempted.recipe().effectiveBasePortions(), attempted.recipe().effectivePortionType(),
+                    RecipeFormModel.fromRecipe(attempted.recipe()).ingredients(),
+                    RecipeFormModel.fromRecipe(attempted.recipe()).steps(),
+                    limitMessage
             );
             NotebookShellModel shell = new NotebookShellModel(
                     ViewKind.FORM, null, populatedLetters, true, effectiveLoginPath(), accessControl.isDemoMode(), null, null, limitForm
@@ -575,25 +587,6 @@ public class RecipeHandler {
         recipe.getIngredientItems().addAll(parsedIngredients);
         recipe.getStepItems().addAll(parsedSteps);
         return new ParsedForm(recipe, null);
-    }
-
-    private static Integer parseOptionalInt(String raw) {
-        if (raw == null || raw.isBlank()) {
-            return null;
-        }
-        try {
-            return Integer.parseInt(raw.trim());
-        } catch (NumberFormatException e) {
-            return null;
-        }
-    }
-
-    private static int parseId(Context ctx) {
-        try {
-            return Integer.parseInt(ctx.pathParam("id"));
-        } catch (NumberFormatException e) {
-            throw new NotFoundResponse("Invalid recipe id");
-        }
     }
 
     private static int parsePositiveInt(String raw, int fallback) {

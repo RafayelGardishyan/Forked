@@ -17,21 +17,33 @@ import org.hibernate.cfg.AvailableSettings;
 import org.hibernate.cfg.Configuration;
 
 import java.util.Properties;
+import java.util.function.Function;
 
 /**
  * Builds the Hibernate {@link Configuration} from environment variables,
  * with sensible defaults for local PostgreSQL development and Docker Compose.
  */
-public class AppHibernateConfig {
+public final class AppHibernateConfig {
+
+    private AppHibernateConfig() {}
 
     public static Configuration configuration() {
         return configuration(new Properties());
     }
 
     public static Configuration configuration(Properties overrides) {
+        return configuration(overrides, DemoMode.isEnabled(), System::getenv);
+    }
+
+    static Configuration configuration(
+            Properties overrides,
+            boolean demoModeEnabled,
+            Function<String, String> envLookup
+    ) {
         var configuration = new Configuration();
         var settings = new Properties();
-        boolean demoInMemory = DemoMode.isEnabled() && (System.getenv("DB_URL") == null || System.getenv("DB_URL").isBlank());
+        String dbUrl = envLookup.apply("DB_URL");
+        boolean demoInMemory = demoModeEnabled && (dbUrl == null || dbUrl.isBlank());
         if (demoInMemory) {
             settings.put(AvailableSettings.JAKARTA_JDBC_DRIVER, "org.h2.Driver");
             settings.put(AvailableSettings.JAKARTA_JDBC_URL,
@@ -40,13 +52,13 @@ public class AppHibernateConfig {
             settings.put(AvailableSettings.JAKARTA_JDBC_PASSWORD, "");
             settings.put(AvailableSettings.HBM2DDL_AUTO, "create-drop");
         } else {
-            settings.put(AvailableSettings.JAKARTA_JDBC_DRIVER, env("DB_DRIVER", "org.postgresql.Driver"));
-            settings.put(AvailableSettings.JAKARTA_JDBC_URL, env("DB_URL", "jdbc:postgresql://localhost:5432/recipes"));
-            settings.put(AvailableSettings.JAKARTA_JDBC_USER, env("DB_USER", "recipes"));
-            settings.put(AvailableSettings.JAKARTA_JDBC_PASSWORD, env("DB_PASSWORD", "recipes"));
-            settings.put(AvailableSettings.HBM2DDL_AUTO, env("DB_DDL_AUTO", "update"));
+            settings.put(AvailableSettings.JAKARTA_JDBC_DRIVER, env(envLookup, "DB_DRIVER", "org.postgresql.Driver"));
+            settings.put(AvailableSettings.JAKARTA_JDBC_URL, env(envLookup, "DB_URL", "jdbc:postgresql://localhost:5432/recipes"));
+            settings.put(AvailableSettings.JAKARTA_JDBC_USER, env(envLookup, "DB_USER", "recipes"));
+            settings.put(AvailableSettings.JAKARTA_JDBC_PASSWORD, env(envLookup, "DB_PASSWORD", "recipes"));
+            settings.put(AvailableSettings.HBM2DDL_AUTO, env(envLookup, "DB_DDL_AUTO", "update"));
         }
-        settings.put(AvailableSettings.HIGHLIGHT_SQL, env("DB_HIGHLIGHT_SQL", "false"));
+        settings.put(AvailableSettings.HIGHLIGHT_SQL, env(envLookup, "DB_HIGHLIGHT_SQL", "false"));
         settings.putAll(overrides);
 
         configuration.setProperties(settings);
@@ -59,8 +71,8 @@ public class AppHibernateConfig {
         return configuration;
     }
 
-    private static String env(String key, String fallback) {
-        String value = System.getenv(key);
+    private static String env(Function<String, String> envLookup, String key, String fallback) {
+        String value = envLookup.apply(key);
         return (value == null || value.isBlank()) ? fallback : value;
     }
 }

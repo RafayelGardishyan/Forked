@@ -54,7 +54,10 @@ public final class AccessControl {
     }
 
     public static Integer parseOptionalEditorPort() {
-        String raw = System.getenv("EDITOR_PORT");
+        return parseOptionalEditorPort(System.getenv("EDITOR_PORT"));
+    }
+
+    static Integer parseOptionalEditorPort(String raw) {
         if (raw == null || raw.isBlank()) {
             return null;
         }
@@ -154,6 +157,6 @@ public final class AccessControl {
         while (cleaned.length() > 1 && cleaned.endsWith("/")) {
             cleaned = cleaned.substring(0, cleaned.length() - 1);
         }
-        return cleaned;
+        return "/".equals(cleaned) ? "/login" : cleaned;
     }
 }
