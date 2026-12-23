@@ -235,7 +235,7 @@ body {
         box-shadow: none;
     }
 
-    .notebook--detail .tab-rail {
+    .notebook:not(.notebook--index) .tab-rail {
         display: none;
     }
 
