@@ -910,6 +910,18 @@ body {
     background: var(--danger-bg);
 }
 
+.btn-danger-solid {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: #ffffff;
+}
+
+.btn-danger-solid:hover {
+    background: #7f201a;
+    border-color: #7f201a;
+    color: #ffffff;
+}
+
 .btn-sm {
     padding: 0.32rem 0.65rem;
     font-size: 0.82rem;
@@ -997,9 +1009,72 @@ body {
     cursor: pointer;
 }
 
+.ingredient-qty-group {
+    display: flex;
+    align-items: stretch;
+    min-width: 0;
+    border: 1px solid var(--border-strong);
+    background-color: #ffffff;
+}
+
+.ingredient-qty-group:focus-within {
+    outline: 1px solid var(--accent);
+    border-color: var(--accent);
+}
+
+.ingredient-qty-group .ingredient-amount-input {
+    flex: 1 1 auto;
+    min-width: 52px;
+    width: 0;
+    padding: 0.5rem 0.25rem 0.5rem 0.65rem;
+    border: none;
+    background: transparent;
+    font-family: var(--font-body);
+    font-size: 0.92rem;
+    color: var(--ink);
+    outline: none;
+    -moz-appearance: textfield;
+}
+
+.ingredient-qty-group .ingredient-amount-input::-webkit-outer-spin-button,
+.ingredient-qty-group .ingredient-amount-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
 .unit-combobox {
     position: relative;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: stretch;
     min-width: 0;
+}
+
+.ingredient-qty-group .unit-search-input {
+    border: none;
+    background-color: transparent;
+    font-family: var(--font-body);
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+    text-align: right;
+    padding: 0.5rem 1.45rem 0.5rem 0.35rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.75L6 6.25L10.5 1.75' fill='none' stroke='%23665e52' stroke-width='1.5' stroke-linecap='square'/%3E%3C/svg%3E");
+    background-position: right 0.5rem center;
+    background-size: 9px 5px;
+    outline: none;
+    min-width: 54px;
+    max-width: 152px;
+    cursor: pointer;
+}
+
+.ingredient-qty-group .unit-search-input:hover,
+.ingredient-qty-group .unit-search-input:focus {
+    color: var(--ink);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.75L6 6.25L10.5 1.75' fill='none' stroke='%231e1c19' stroke-width='1.5' stroke-linecap='square'/%3E%3C/svg%3E");
+}
+
+.ingredient-qty-group .unit-search-input:focus {
+    cursor: text;
 }
 
 .input:focus,
@@ -1080,15 +1155,25 @@ body {
 
 .ingredient-row {
     display: grid;
-    grid-template-columns: 26px 1fr 105px 145px 34px;
+    grid-template-columns: 26px minmax(0, 1.15fr) minmax(245px, 1fr) 34px;
     gap: 0.45rem;
     align-items: center;
 }
 
 @media (max-width: 580px) {
     .ingredient-row {
-        grid-template-columns: 24px 1fr 78px 108px 32px;
+        grid-template-columns: 24px minmax(0, 1fr) minmax(150px, 1.1fr) 32px;
         gap: 0.35rem;
+    }
+    .ingredient-qty-group .ingredient-amount-input {
+        padding-left: 0.45rem;
+        font-size: 0.88rem;
+    }
+    .ingredient-qty-group .unit-search-input {
+        font-size: 0.72rem;
+        padding-right: 1.25rem;
+        background-position: right 0.35rem center;
+        max-width: 112px;
     }
 }
 
@@ -1240,6 +1325,109 @@ body {
     display: flex;
     align-items: center;
     gap: 0.5rem;
+}
+
+/* Global Error Banner & Custom Confirmation Modal (strictly square) */
+.app-error-banner {
+    position: fixed;
+    bottom: 1.25rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 250;
+    width: min(560px, calc(100vw - 2rem));
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.85rem;
+    padding: 0.8rem 1rem;
+    background: var(--ink);
+    color: var(--paper);
+    border: 1px solid var(--tab-hover);
+    box-shadow: 0 10px 28px rgba(30, 28, 25, 0.28);
+    font-size: 0.9rem;
+    line-height: 1.45;
+}
+
+.app-error-banner-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+}
+
+.app-error-banner-title {
+    font-family: var(--font-title);
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--paper);
+}
+
+.app-error-banner-message {
+    color: var(--border);
+    word-break: break-word;
+}
+
+.app-error-banner-close {
+    flex: 0 0 auto;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--border);
+    font-size: 1.2rem;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.app-error-banner-close:hover {
+    border-color: var(--ink-muted);
+    background: rgba(247, 241, 227, 0.1);
+    color: var(--paper);
+}
+
+.confirm-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    background: rgba(30, 28, 25, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.25rem;
+}
+
+.confirm-modal {
+    width: min(420px, 100%);
+    background: var(--paper);
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 14px 36px rgba(30, 28, 25, 0.24);
+    padding: 1.35rem 1.5rem 1.25rem;
+}
+
+.confirm-modal-title {
+    margin: 0 0 0.55rem;
+    font-family: var(--font-title);
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.25;
+}
+
+.confirm-modal-message {
+    margin: 0 0 1.35rem;
+    font-size: 0.94rem;
+    color: var(--ink-muted);
+    line-height: 1.5;
+}
+
+.confirm-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.55rem;
 }
 
 /* Hidden Passkey Setup / Sign-In / Account sheet */
@@ -1396,7 +1584,9 @@ body {
     .portion-reset,
     .site-footer,
     .site-footer-demo,
-    .print-footer {
+    .print-footer,
+    .app-error-banner,
+    .confirm-modal-backdrop {
         display: none !important;
     }
     .ingredient-mention[data-amount]:not([data-amount=""])::after {

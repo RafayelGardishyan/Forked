@@ -72,6 +72,10 @@ public enum Unit {
         return displayName;
     }
 
+    public String inputLabel() {
+        return this == TEXT ? "Text" : displayName;
+    }
+
     public boolean isText() {
         return this == TEXT;
     }

@@ -21,6 +21,7 @@ import io.javalin.http.HttpStatus;
 import io.javalin.http.NotFoundResponse;
 import io.javalin.http.staticfiles.Location;
 import io.javalin.rendering.template.JavalinJte;
+import lombok.extern.slf4j.Slf4j;
 import org.eclipse.jetty.server.Connector;
 import org.eclipse.jetty.server.HttpConfiguration;
 import org.eclipse.jetty.server.HttpConnectionFactory;
@@ -40,6 +41,7 @@ import static io.javalin.apibuilder.ApiBuilder.put;
  * Configures Javalin routes, JTE rendering, baseline HTTP security headers,
  * and the first-load passkey setup redirect.
  */
+@Slf4j
 public class JavalinApp {
 
     public static final String PUBLIC_CONNECTOR_NAME = "public";
@@ -183,10 +185,40 @@ public class JavalinApp {
             });
 
             config.routes.exception(NotFoundResponse.class, (err, ctx) -> renderNotFound(ctx, err.getMessage()));
+            config.routes.exception(Exception.class, (err, ctx) -> renderServerError(ctx, err));
             config.routes.error(404, ctx -> renderNotFound(ctx, "Not found"));
         });
 
         return app;
+    }
+
+    private static void renderServerError(io.javalin.http.Context ctx, Exception err) {
+        log.error("Unhandled server error on {} {}", ctx.method(), ctx.path(), err);
+        ctx.status(HttpStatus.INTERNAL_SERVER_ERROR);
+        String message = friendlyServerErrorMessage(err);
+        String accept = ctx.header("Accept");
+        if (ctx.path().startsWith("/api/")
+                || ctx.path().startsWith("/auth/")
+                || (accept != null && accept.contains("application/json"))) {
+            ctx.json(Map.of("error", message));
+            return;
+        }
+        ctx.result(message);
+    }
+
+    private static String friendlyServerErrorMessage(Throwable err) {
+        Throwable cursor = err;
+        while (cursor != null) {
+            String className = cursor.getClass().getName();
+            if (className.contains("ConstraintViolationException") || className.contains("PSQLException")) {
+                return "Database constraint error while saving changes. Please check the server logs.";
+            }
+            if (className.contains("PersistenceException") || className.contains("JDBCConnectionException")) {
+                return "Database error while processing your request. Please try again or check the server logs.";
+            }
+            cursor = cursor.getCause();
+        }
+        return "Unexpected server error. Please try again or check the server logs.";
     }
 
     private static void renderNotFound(io.javalin.http.Context ctx, String message) {

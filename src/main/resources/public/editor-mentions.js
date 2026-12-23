@@ -95,8 +95,31 @@
         { value: "CANS", symbol: "cans", label: "Cans", aliases: ["can", "cans"] },
         { value: "PACKETS", symbol: "packets", label: "Packets", aliases: ["packet", "packets", "pack", "packs"] },
         { value: "DROPS", symbol: "drops", label: "Drops", aliases: ["drop", "drops"] },
-        { value: "TEXT", symbol: "", label: "Text (e.g. to taste)", aliases: ["text", "custom", "note", "to taste", "taste", "as needed", "free", "none", "qb"] }
+        { value: "TEXT", symbol: "", label: "Text (e.g. to taste)", inputLabel: "Text", aliases: ["text", "custom", "note", "to taste", "taste", "as needed", "free", "none", "qb"] }
     ];
+
+    let measureCanvas = null;
+
+    function syncUnitInputWidth(input) {
+        if (!input) {
+            return;
+        }
+        const text = (input.value || input.placeholder || "Unit").trim() || "Unit";
+        if (!measureCanvas) {
+            measureCanvas = document.createElement("canvas");
+        }
+        const ctx = measureCanvas.getContext("2d");
+        let textWidth = text.length * 7;
+        if (ctx) {
+            const style = window.getComputedStyle(input);
+            const font = style.font || (style.fontSize + " " + style.fontFamily);
+            ctx.font = font;
+            textWidth = ctx.measureText(text).width;
+        }
+        // Account for left padding (6px), right padding + chevron (24px), and subtle breathing room
+        const target = Math.max(54, Math.min(152, Math.ceil(textWidth + 32)));
+        input.style.width = target + "px";
+    }
 
     function findUnitByEnum(enumName) {
         return UNIT_CATALOG.find((u) => u.value === enumName) || null;
@@ -145,8 +168,9 @@
             hiddenInput.value = resolvedEnum;
         }
         if (searchInput && unitObj) {
-            searchInput.value = unitObj.label;
+            searchInput.value = unitObj.inputLabel || unitObj.label;
             searchInput.dataset.unitSymbol = unitObj.symbol;
+            syncUnitInputWidth(searchInput);
         }
         if (selectEl) {
             selectEl.value = resolvedEnum;
@@ -507,6 +531,9 @@
         const editors = scope.querySelectorAll
             ? scope.querySelectorAll(".step-rich-editor")
             : [];
+        if (scope.querySelectorAll) {
+            scope.querySelectorAll(".unit-search-input").forEach(syncUnitInputWidth);
+        }
         editors.forEach((editor) => {
             if (!editor.dataset.hydrated) {
                 editor.dataset.hydrated = "1";
@@ -744,15 +771,17 @@
             value: u.value
         }));
 
+        const anchor = input.closest(".ingredient-qty-group") || input;
+        const rect = anchor.getBoundingClientRect();
+
         if (items.length === 0) {
             menuMode = "unit-select";
             activeTarget = input;
             activeTrigger = null;
-            const rect = input.getBoundingClientRect();
             showDropdownMenu([], "No matching unit", {
                 top: rect.bottom + window.scrollY + 2,
                 left: rect.left + window.scrollX,
-                minWidth: rect.width
+                minWidth: Math.max(210, rect.width)
             });
             return;
         }
@@ -768,11 +797,10 @@
         activeTarget = input;
         activeTrigger = null;
 
-        const rect = input.getBoundingClientRect();
         showDropdownMenu(items, null, {
             top: rect.bottom + window.scrollY + 2,
             left: rect.left + window.scrollX,
-            minWidth: rect.width
+            minWidth: Math.max(210, rect.width)
         });
     }
 
@@ -850,6 +878,11 @@
         const maxLeft = window.scrollX + document.documentElement.clientWidth - menuWidth - 10;
         menu.style.top = coords.top + "px";
         menu.style.left = Math.max(8, Math.min(coords.left, maxLeft)) + "px";
+        menu.scrollTop = 0;
+        const activeOption = menu.querySelector(".mention-item.is-selected");
+        if (activeOption && typeof activeOption.scrollIntoView === "function") {
+            activeOption.scrollIntoView({ block: "nearest" });
+        }
     }
 
     function commitMenuSelection(index) {
@@ -1121,6 +1154,7 @@
             return;
         }
         if (isUnitSearchInput(target)) {
+            syncUnitInputWidth(target);
             evaluateUnitMenu(target, false);
             return;
         }
@@ -1312,6 +1346,11 @@
     });
 
     document.addEventListener("DOMContentLoaded", () => hydrateAllEditors(document));
+    if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+            document.querySelectorAll(".unit-search-input").forEach(syncUnitInputWidth);
+        });
+    }
     document.addEventListener("htmx:beforeSwap", closeMenu);
     document.addEventListener("htmx:afterSettle", () => hydrateAllEditors(document));
     document.addEventListener("htmx:load", () => hydrateAllEditors(document));

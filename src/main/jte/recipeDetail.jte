@@ -41,7 +41,9 @@ Licensed under the MIT License. See LICENSE in the project root for details.
                     hx-delete="/recipes/${recipe.routeKey()}"
                     hx-target="#notebook-shell"
                     hx-swap="outerHTML"
-                    hx-confirm="Delete '${recipe.getName()}'?">Delete</button>
+                    hx-confirm="Delete '${recipe.getName()}'? This cannot be undone."
+                    data-confirm-title="Delete recipe"
+                    data-confirm-label="Delete">Delete</button>
         @endif
     </div>
 </div>

@@ -508,8 +508,10 @@ class RecipeAppTest {
                 HttpResponse.BodyHandlers.ofString()
         );
         assertEquals(200, editResp.statusCode());
+        assertTrue(editResp.body().contains("ingredient-qty-group"));
         assertTrue(editResp.body().contains("value=\"to taste\""));
         assertTrue(editResp.body().contains("value=\"TEXT\""));
+        assertTrue(editResp.body().contains("value=\"Text\""));
         assertTrue(editResp.body().contains("placeholder=\"e.g. to taste\""));
 
         // Global ingredient dictionary remembers TEXT default unit
@@ -554,6 +556,9 @@ class RecipeAppTest {
         );
         assertEquals(200, homeResp.statusCode());
         assertTrue(homeResp.body().contains("{\"code\":\"422\",\"swap\":true}"));
+        assertTrue(homeResp.body().contains("id=\"app-error-banner\""));
+        assertTrue(homeResp.body().contains("id=\"confirm-modal\""));
+        assertTrue(homeResp.body().contains("/app-ui.js"));
 
         String zeroNumericForm = formBody(List.of(
                 Map.entry("name", "Invalid Stew"),

@@ -33,30 +33,32 @@ Licensed under the MIT License. See LICENSE in the project root for details.
                autocomplete="off"
                placeholder="Ingredient (e.g. Flour)"
                value="${row.name()}">
-        @if(isTextUnit)
-            <input class="input ingredient-amount-input"
-                   type="text"
-                   name="ingredientAmount"
-                   placeholder="e.g. to taste"
-                   value="${row.amount()}">
-        @else
-            <input class="input ingredient-amount-input"
-                   type="number"
-                   name="ingredientAmount"
-                   placeholder="Amount"
-                   step="any"
-                   min="0"
-                   value="${row.amount()}">
-        @endif
-        <div class="unit-combobox">
-            <input type="hidden" name="ingredientUnit" value="${selectedUnit.name()}">
-            <input class="input unit-search-input"
-                   type="text"
-                   autocomplete="off"
-                   placeholder="Unit"
-                   value="${selectedUnit.displayName()}"
-                   data-unit-symbol="${selectedUnit.symbol()}"
-                   aria-label="Unit">
+        <div class="ingredient-qty-group">
+            @if(isTextUnit)
+                <input class="ingredient-amount-input"
+                       type="text"
+                       name="ingredientAmount"
+                       placeholder="e.g. to taste"
+                       value="${row.amount()}">
+            @else
+                <input class="ingredient-amount-input"
+                       type="number"
+                       name="ingredientAmount"
+                       placeholder="Amount"
+                       step="any"
+                       min="0"
+                       value="${row.amount()}">
+            @endif
+            <div class="unit-combobox">
+                <input type="hidden" name="ingredientUnit" value="${selectedUnit.name()}">
+                <input class="unit-search-input"
+                       type="text"
+                       autocomplete="off"
+                       placeholder="Unit"
+                       value="${selectedUnit.inputLabel()}"
+                       data-unit-symbol="${selectedUnit.symbol()}"
+                       aria-label="Unit">
+            </div>
         </div>
         <button type="button" class="icon-remove" title="Remove ingredient" aria-label="Remove ingredient" data-remove-row>&times;</button>
     </div>
