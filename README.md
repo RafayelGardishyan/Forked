@@ -8,6 +8,9 @@
   <a href="https://github.com/RafayelGardishyan/Forked/actions/workflows/ci.yml"><img src="https://github.com/RafayelGardishyan/Forked/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/RafayelGardishyan/Forked/actions/workflows/ci.yml"><img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/RafayelGardishyan/Forked/badges/coverage.json" alt="Coverage"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
+</p>
+
+<p align="center">
   <a href="https://ko-fi.com/E4L62CSVI1"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="ko-fi"></a>
 </p>
 
