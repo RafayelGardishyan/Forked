@@ -523,6 +523,59 @@ class RecipeAppTest {
         assertEquals(200, ingJson.statusCode());
         assertTrue(ingJson.body().contains("\"Sea Salt\""));
         assertTrue(ingJson.body().contains("\"unit\":\"TEXT\""));
+
+        // Blank text amount is allowed without returning 422
+        String blankTextForm = formBody(List.of(
+                Map.entry("name", "Simple Soup"),
+                Map.entry("basePortions", "2"),
+                Map.entry("portionType", "SERVING"),
+                Map.entry("ingredientRowType", "ITEM"),
+                Map.entry("ingredientName", "Water"),
+                Map.entry("ingredientAmount", ""),
+                Map.entry("ingredientUnit", "TEXT"),
+                Map.entry("stepRowType", "STEP"),
+                Map.entry("stepInstruction", "Boil @Water.")
+        ));
+        HttpResponse<String> blankTextResp = client.send(
+                HttpRequest.newBuilder(uri("/recipes"))
+                        .header("Cookie", sessionCookie)
+                        .header("Content-Type", "application/x-www-form-urlencoded")
+                        .header("HX-Request", "true")
+                        .POST(HttpRequest.BodyPublishers.ofString(blankTextForm))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString()
+        );
+        assertEquals(201, blankTextResp.statusCode(), blankTextResp.body());
+
+        // Zero numeric amount returns 422 with alert-error, and page configures HTMX to swap 422
+        HttpResponse<String> homeResp = client.send(
+                HttpRequest.newBuilder(uri("/")).GET().build(),
+                HttpResponse.BodyHandlers.ofString()
+        );
+        assertEquals(200, homeResp.statusCode());
+        assertTrue(homeResp.body().contains("{\"code\":\"422\",\"swap\":true}"));
+
+        String zeroNumericForm = formBody(List.of(
+                Map.entry("name", "Invalid Stew"),
+                Map.entry("basePortions", "4"),
+                Map.entry("portionType", "SERVING"),
+                Map.entry("ingredientRowType", "ITEM"),
+                Map.entry("ingredientName", "Water"),
+                Map.entry("ingredientAmount", "0"),
+                Map.entry("ingredientUnit", "GRAMS")
+        ));
+        HttpResponse<String> zeroResp = client.send(
+                HttpRequest.newBuilder(uri("/recipes"))
+                        .header("Cookie", sessionCookie)
+                        .header("Content-Type", "application/x-www-form-urlencoded")
+                        .header("HX-Request", "true")
+                        .POST(HttpRequest.BodyPublishers.ofString(zeroNumericForm))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString()
+        );
+        assertEquals(422, zeroResp.statusCode());
+        assertTrue(zeroResp.body().contains("alert-error"));
+        assertTrue(zeroResp.body().contains("must be greater than zero"));
     }
 
     @Test
