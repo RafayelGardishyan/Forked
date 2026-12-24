@@ -110,7 +110,7 @@ class RecipeAppTest {
 
         // Health endpoint stays accessible before setup
         HttpResponse<String> healthBefore = client.send(
-                HttpRequest.newBuilder(uri("/api/health")).GET().build(),
+                HttpRequest.newBuilder(uri("/api/v1/health")).GET().build(),
                 HttpResponse.BodyHandlers.ofString()
         );
         assertEquals(200, healthBefore.statusCode());
@@ -209,7 +209,7 @@ class RecipeAppTest {
         assertNotNull(newSessionCookie);
 
         HttpResponse<String> authHealth = client.send(
-                HttpRequest.newBuilder(uri("/api/health"))
+                HttpRequest.newBuilder(uri("/api/v1/health"))
                         .header("Cookie", newSessionCookie)
                         .GET()
                         .build(),
@@ -516,7 +516,7 @@ class RecipeAppTest {
 
         // Global ingredient dictionary remembers TEXT default unit
         HttpResponse<String> ingJson = client.send(
-                HttpRequest.newBuilder(uri("/api/ingredients"))
+                HttpRequest.newBuilder(uri("/internal/ingredients"))
                         .header("Accept", "application/json")
                         .GET()
                         .build(),
@@ -672,7 +672,7 @@ class RecipeAppTest {
         assertTrue(indexResp.body().contains(">With honey</a>"));
 
         HttpResponse<String> globalIngs = client.send(
-                HttpRequest.newBuilder(uri("/api/ingredients")).GET().build(),
+                HttpRequest.newBuilder(uri("/internal/ingredients")).GET().build(),
                 HttpResponse.BodyHandlers.ofString()
         );
         assertEquals(200, globalIngs.statusCode());

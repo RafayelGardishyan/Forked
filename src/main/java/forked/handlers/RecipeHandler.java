@@ -36,21 +36,14 @@ import java.util.Set;
 
 /**
  * HTTP and HTMX handlers for browsing, scaling, creating, editing, forking,
- * and deleting recipes in the notebook UI and JSON API.
+ * and deleting recipes in the notebook UI.
  */
 public class RecipeHandler {
-
-    public record RecipeListResponse(List<Recipe> recipes) {}
-    public record HealthStatus(String status, boolean canEdit) {}
 
     private final AccessControl accessControl;
 
     public RecipeHandler(AccessControl accessControl) {
         this.accessControl = accessControl;
-    }
-
-    public void health(Context ctx) {
-        ctx.json(new HealthStatus("ok", accessControl.canEdit(ctx)));
     }
 
     public void listGlobalIngredientsJson(Context ctx) {
@@ -92,19 +85,6 @@ public class RecipeHandler {
                 null
         );
         renderShellOrPage(ctx, shell);
-    }
-
-    public void listRecipesOrIndex(Context ctx) {
-        if (prefersJson(ctx)) {
-            listRecipesJson(ctx);
-            return;
-        }
-        indexPage(ctx);
-    }
-
-    public void listRecipesJson(Context ctx) {
-        List<Recipe> recipes = RecipeRepository.findAll(ctx.queryParam("q"));
-        ctx.json(new RecipeListResponse(recipes));
     }
 
     public void showRecipe(Context ctx) {
@@ -227,11 +207,6 @@ public class RecipeHandler {
     public void create(Context ctx) {
         accessControl.requireWriteAccess(ctx);
 
-        if (isJsonBody(ctx)) {
-            createJson(ctx);
-            return;
-        }
-
         if (accessControl.isDemoMode() && RecipeRepository.findAll(null).size() >= DemoMode.MAX_RECIPES) {
             Set<Character> populatedLetters = RecipeViewModels.computePopulatedLetters(RecipeRepository.findAll(null));
             ParsedForm attempted = parseForm(ctx, null, null);
@@ -303,39 +278,6 @@ public class RecipeHandler {
         } else {
             ctx.redirect("/recipes/" + created.routeKey());
         }
-    }
-
-    public void createJson(Context ctx) {
-        accessControl.requireWriteAccess(ctx);
-        if (accessControl.isDemoMode() && RecipeRepository.findAll(null).size() >= DemoMode.MAX_RECIPES) {
-            ctx.status(HttpStatus.BAD_REQUEST).json(Map.of(
-                    "error", "Demo limit reached (" + DemoMode.MAX_RECIPES + " recipes)."
-            ));
-            return;
-        }
-        Recipe incoming = ctx.bodyAsClass(Recipe.class);
-        if (incoming.getName() == null || incoming.getName().isBlank()) {
-            ctx.status(HttpStatus.BAD_REQUEST).json(Map.of("error", "Recipe name is required"));
-            return;
-        }
-        var toCreate = Recipe.newRecipe(incoming.getName().trim());
-        if (incoming.getVariant() != null && !incoming.getVariant().isBlank()) {
-            toCreate.setVariant(incoming.getVariant().trim());
-        }
-        if (incoming.getPortionType() != null) {
-            toCreate.setPortionType(incoming.getPortionType());
-        }
-        if (incoming.getBasePortions() != null && incoming.getBasePortions() > 0) {
-            toCreate.setBasePortions(incoming.getBasePortions());
-        }
-        if (incoming.getIngredientItems() != null) {
-            toCreate.getIngredientItems().addAll(incoming.getIngredientItems());
-        }
-        if (incoming.getStepItems() != null) {
-            toCreate.getStepItems().addAll(incoming.getStepItems());
-        }
-        Recipe created = RecipeRepository.create(toCreate);
-        ctx.status(HttpStatus.CREATED).json(created);
     }
 
     public void update(Context ctx) {
@@ -607,17 +549,5 @@ public class RecipeHandler {
 
     private static boolean isHtmx(Context ctx) {
         return "true".equalsIgnoreCase(ctx.header("HX-Request"));
-    }
-
-    private static boolean isJsonBody(Context ctx) {
-        String contentType = ctx.contentType();
-        return contentType != null && contentType.toLowerCase().contains("application/json");
-    }
-
-    private static boolean prefersJson(Context ctx) {
-        String accept = ctx.header("Accept");
-        return accept != null
-                && accept.contains("application/json")
-                && !accept.contains("text/html");
     }
 }

@@ -7,6 +7,8 @@
 
 package forked;
 
+import forked.models.ApiToken;
+import forked.models.AppSettings;
 import forked.models.AuthSession;
 import forked.models.Ingredient;
 import forked.models.OwnerAccount;
@@ -67,6 +69,8 @@ public final class AppHibernateConfig {
         configuration.addAnnotatedClass(OwnerAccount.class);
         configuration.addAnnotatedClass(PasskeyCredential.class);
         configuration.addAnnotatedClass(AuthSession.class);
+        configuration.addAnnotatedClass(ApiToken.class);
+        configuration.addAnnotatedClass(AppSettings.class);
         configuration.addAnnotatedClass(UnitConverter.class);
         return configuration;
     }

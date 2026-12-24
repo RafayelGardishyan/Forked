@@ -100,15 +100,15 @@ class RecipeHandlerFullCoverageTest {
         assertEquals(200, client.send(HttpRequest.newBuilder(uri("/recipes/form/step-section-row")).GET().build(),
                 HttpResponse.BodyHandlers.ofString()).statusCode());
 
-        // Create via JSON API on POST /recipes (content-type application/json) and POST /api/recipes
+        // Create via JSON API on POST /api/v1/recipes
         HttpResponse<String> badJsonName = client.send(
-                HttpRequest.newBuilder(uri("/api/recipes"))
+                HttpRequest.newBuilder(uri("/api/v1/recipes"))
                         .header("Content-Type", "application/json")
                         .POST(HttpRequest.BodyPublishers.ofString("{\"name\":\"   \"}"))
                         .build(),
                 HttpResponse.BodyHandlers.ofString()
         );
-        assertEquals(400, badJsonName.statusCode());
+        assertEquals(422, badJsonName.statusCode());
 
         String fullJson = """
                 {
@@ -116,16 +116,16 @@ class RecipeHandlerFullCoverageTest {
                   "variant": "Quick",
                   "portionType": "PIECE",
                   "basePortions": 4,
-                  "ingredientItems": [
-                    {"sectionHeader": false, "name": "Broth", "amount": 500, "unit": "MILLILITERS"}
+                  "ingredients": [
+                    {"type": "item", "name": "Broth", "amount": 500, "unit": "MILLILITERS"}
                   ],
-                  "stepItems": [
-                    {"sectionHeader": false, "unnumbered": false, "text": "Heat @Broth."}
+                  "steps": [
+                    {"type": "step", "text": "Heat @Broth."}
                   ]
                 }
                 """;
         HttpResponse<String> jsonCreate = client.send(
-                HttpRequest.newBuilder(uri("/recipes"))
+                HttpRequest.newBuilder(uri("/api/v1/recipes"))
                         .header("Content-Type", "application/json")
                         .POST(HttpRequest.BodyPublishers.ofString(fullJson))
                         .build(),
@@ -134,9 +134,9 @@ class RecipeHandlerFullCoverageTest {
         assertEquals(201, jsonCreate.statusCode(), jsonCreate.body());
         assertTrue(jsonCreate.body().contains("123-soup-quick"));
 
-        // GET /recipes with Accept: application/json vs text/html, and letter query params
+        // GET /api/v1/recipes and GET /recipes HTML index
         HttpResponse<String> jsonList = client.send(
-                HttpRequest.newBuilder(uri("/recipes?q=Soup"))
+                HttpRequest.newBuilder(uri("/api/v1/recipes?q=Soup"))
                         .header("Accept", "application/json")
                         .GET().build(),
                 HttpResponse.BodyHandlers.ofString()
@@ -343,13 +343,13 @@ class RecipeHandlerFullCoverageTest {
         assertTrue(formBlockedInvalid.body().contains("Demo limit reached"));
 
         HttpResponse<String> jsonBlocked = client.send(
-                HttpRequest.newBuilder(uri("/api/recipes"))
+                HttpRequest.newBuilder(uri("/api/v1/recipes"))
                         .header("Content-Type", "application/json")
                         .POST(HttpRequest.BodyPublishers.ofString("{\"name\":\"One Too Many\"}"))
                         .build(),
                 HttpResponse.BodyHandlers.ofString()
         );
-        assertEquals(400, jsonBlocked.statusCode());
+        assertEquals(409, jsonBlocked.statusCode());
         assertTrue(jsonBlocked.body().contains("Demo limit reached"));
     }
 
@@ -385,11 +385,22 @@ class RecipeHandlerFullCoverageTest {
         assertEquals(403, forbHtmx.statusCode());
         assertTrue(forbHtmx.body().contains("alert-error"));
 
-        HttpResponse<String> forbJson = client.send(
-                HttpRequest.newBuilder(uri("/api/recipes"))
+        HttpResponse<String> unauthJson = client.send(
+                HttpRequest.newBuilder(uri("/api/v1/recipes"))
                         .header("Accept", "application/json")
                         .header("Content-Type", "application/json")
                         .POST(HttpRequest.BodyPublishers.ofString("{\"name\":\"X\"}"))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString()
+        );
+        assertEquals(401, unauthJson.statusCode());
+        assertTrue(unauthJson.body().contains("\"error\""));
+
+        HttpResponse<String> forbJson = client.send(
+                HttpRequest.newBuilder(uri("/recipes"))
+                        .header("Accept", "application/json")
+                        .header("Content-Type", "application/x-www-form-urlencoded")
+                        .POST(HttpRequest.BodyPublishers.ofString("name=Blocked"))
                         .build(),
                 HttpResponse.BodyHandlers.ofString()
         );
@@ -464,7 +475,7 @@ class RecipeHandlerFullCoverageTest {
         assertFalse(errText.body().isBlank());
 
         HttpResponse<String> errJson = client.send(
-                HttpRequest.newBuilder(uri("/api/ingredients"))
+                HttpRequest.newBuilder(uri("/internal/ingredients"))
                         .header("Accept", "application/json")
                         .GET().build(),
                 HttpResponse.BodyHandlers.ofString()

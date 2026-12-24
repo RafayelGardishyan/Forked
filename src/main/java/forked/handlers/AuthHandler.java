@@ -8,13 +8,16 @@
 package forked.handlers;
 
 import forked.AuthRepository;
+import forked.models.ApiToken;
 import forked.models.OwnerAccount;
 import forked.models.PasskeyCredential;
 import forked.security.AccessControl;
 import forked.security.PasskeyService;
+import io.javalin.http.BadRequestResponse;
 import io.javalin.http.Context;
 import io.javalin.http.ForbiddenResponse;
 import io.javalin.http.HttpStatus;
+import io.javalin.http.NotFoundResponse;
 
 import java.util.List;
 import java.util.Map;
@@ -22,7 +25,7 @@ import java.util.Optional;
 
 /**
  * HTTP endpoints for the hidden setup/login/account page, WebAuthn registration
- * and assertion verification, and session logout.
+ * and assertion verification, session logout, and passkey-guarded API token/access settings.
  */
 public class AuthHandler {
 
@@ -31,10 +34,16 @@ public class AuthHandler {
             boolean signedIn,
             OwnerAccount account,
             List<PasskeyCredential> credentials,
-            String loginPath
+            String loginPath,
+            String activeTab,
+            boolean apiPublicRead,
+            List<ApiToken> apiTokens
     ) {}
 
     public record RegisterOptionsRequest(String username, String displayName, String label) {}
+    public record ApiSettingsRequest(boolean publicRead) {}
+    public record CreateApiTokenRequest(String label) {}
+    public record CreatedApiTokenResponse(Integer id, String label, String prefix, String token, String createdAt) {}
 
     private final AccessControl accessControl;
     private final PasskeyService passkeyService;
@@ -51,15 +60,23 @@ public class AuthHandler {
         }
         boolean hasAccount = AuthRepository.hasAnyAccount();
         Optional<OwnerAccount> owner = accessControl.authenticatedOwner(ctx);
-        List<PasskeyCredential> creds = owner.isPresent()
+        boolean signedIn = owner.isPresent();
+        List<PasskeyCredential> creds = signedIn
                 ? AuthRepository.findAllCredentials()
                 : List.of();
+        String requestedTab = ctx.queryParam("tab");
+        String activeTab = signedIn && "api".equalsIgnoreCase(requestedTab) ? "api" : "account";
+        boolean apiPublicRead = signedIn && AuthRepository.isApiPublicReadEnabled();
+        List<ApiToken> apiTokens = signedIn ? AuthRepository.findAllApiTokens() : List.of();
         var model = new LoginPageModel(
                 hasAccount,
-                owner.isPresent(),
+                signedIn,
                 owner.orElse(null),
                 creds,
-                accessControl.loginPath()
+                accessControl.loginPath(),
+                activeTab,
+                apiPublicRead,
+                apiTokens
         );
         ctx.render("login.jte", Map.of("auth", model));
     }
@@ -125,6 +142,66 @@ public class AuthHandler {
         } else {
             ctx.redirect("/");
         }
+    }
+
+    /**
+     * {@code PUT /auth/api/settings} &mdash; Toggles public read access for {@code /api/v1/recipes*}.
+     * Requires an active Passkey session cookie (Bearer tokens are rejected).
+     */
+    public void updateApiSettings(Context ctx) {
+        accessControl.requirePasskeySession(ctx);
+        ApiSettingsRequest req;
+        try {
+            req = ctx.bodyAsClass(ApiSettingsRequest.class);
+        } catch (Exception e) {
+            throw new BadRequestResponse("Invalid JSON request body.");
+        }
+        boolean updated = AuthRepository.setApiPublicReadEnabled(req.publicRead());
+        ctx.json(Map.of("publicRead", updated));
+    }
+
+    /**
+     * {@code POST /auth/api/tokens} &mdash; Generates a new personal API Bearer token ({@code fk_...}).
+     * The raw secret is returned once in the {@code 201 Created} response and never stored in plaintext.
+     * Requires an active Passkey session cookie.
+     */
+    public void createApiToken(Context ctx) {
+        OwnerAccount owner = accessControl.requirePasskeySession(ctx);
+        CreateApiTokenRequest req = new CreateApiTokenRequest(null);
+        if (ctx.body() != null && !ctx.body().isBlank()) {
+            try {
+                req = ctx.bodyAsClass(CreateApiTokenRequest.class);
+            } catch (Exception e) {
+                throw new BadRequestResponse("Invalid JSON request body.");
+            }
+        }
+        AuthRepository.CreatedApiToken created = AuthRepository.createApiToken(owner.getId(), req.label());
+        ApiToken token = created.token();
+        ctx.status(HttpStatus.CREATED).json(new CreatedApiTokenResponse(
+                token.getId(),
+                token.getLabel(),
+                token.getTokenPrefix(),
+                created.rawToken(),
+                token.getCreatedAt().toString()
+        ));
+    }
+
+    /**
+     * {@code DELETE /auth/api/tokens/{id}} &mdash; Permanently revokes a personal API token by ID.
+     * Returns {@code 204 No Content} or {@code 404 Not Found}. Requires an active Passkey session cookie.
+     */
+    public void revokeApiToken(Context ctx) {
+        accessControl.requirePasskeySession(ctx);
+        int tokenId;
+        try {
+            tokenId = Integer.parseInt(ctx.pathParam("id").trim());
+        } catch (NumberFormatException e) {
+            throw new BadRequestResponse("Invalid token ID.");
+        }
+        if (!AuthRepository.revokeApiToken(tokenId)) {
+            throw new NotFoundResponse("API token not found.");
+        }
+        ctx.status(HttpStatus.NO_CONTENT);
     }
 
     private void rejectInDemoMode() {

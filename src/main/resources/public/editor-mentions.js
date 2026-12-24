@@ -56,7 +56,7 @@
             return;
         }
         globalFetchInFlight = true;
-        fetch("/api/ingredients", { headers: { Accept: "application/json" } })
+        fetch("/internal/ingredients", { headers: { Accept: "application/json" } })
             .then((r) => (r.ok ? r.json() : []))
             .then((data) => {
                 if (Array.isArray(data)) {

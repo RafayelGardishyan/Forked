@@ -7,6 +7,8 @@
 
 package forked;
 
+import forked.models.ApiToken;
+import forked.models.AppSettings;
 import forked.models.AuthSession;
 import forked.models.OwnerAccount;
 import forked.models.PasskeyCredential;
@@ -23,10 +25,15 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Persistence operations for the owner account, WebAuthn passkeys, and hashed session cookies.
- * Raw session tokens are returned only once on creation and never stored in plaintext.
+ * Persistence operations for the owner account, WebAuthn passkeys, hashed session cookies,
+ * personal API tokens, and persisted application settings.
+ * Raw session and API tokens are returned only once on creation and never stored in plaintext.
  */
 public final class AuthRepository {
+
+    public record CreatedApiToken(ApiToken token, String rawToken) {}
+
+    public static final String API_TOKEN_PREFIX = "fk_";
 
     private AuthRepository() {}
 
@@ -167,6 +174,88 @@ public final class AuthRepository {
             if (authSession != null) {
                 session.remove(authSession);
             }
+        });
+    }
+
+    public static CreatedApiToken createApiToken(int accountId, String rawLabel) {
+        String label = (rawLabel == null || rawLabel.isBlank()) ? "API Token" : rawLabel.trim();
+        if (label.length() > 120) {
+            label = label.substring(0, 120);
+        }
+        byte[] raw = new byte[32];
+        RANDOM.nextBytes(raw);
+        String rawToken = API_TOKEN_PREFIX + Base64.getUrlEncoder().withoutPadding().encodeToString(raw);
+        String tokenPrefix = rawToken.substring(0, Math.min(rawToken.length(), 11));
+        String tokenHash = sha256Hex(rawToken);
+
+        String finalLabel = label;
+        ApiToken persisted = AppHibernate.fromTransaction(session -> {
+            OwnerAccount account = session.get(OwnerAccount.class, accountId);
+            if (account == null) {
+                throw new IllegalStateException("Owner account not found");
+            }
+            ApiToken token = new ApiToken(account, finalLabel, tokenPrefix, tokenHash, Instant.now());
+            session.persist(token);
+            session.flush();
+            return token;
+        });
+        return new CreatedApiToken(persisted, rawToken);
+    }
+
+    public static List<ApiToken> findAllApiTokens() {
+        return AppHibernate.fromTransaction(session ->
+                session.createQuery("from ApiToken order by createdAt desc, id desc", ApiToken.class)
+                        .getResultList()
+        );
+    }
+
+    public static Optional<OwnerAccount> findAccountByApiToken(String rawToken) {
+        if (rawToken == null || rawToken.isBlank()) {
+            return Optional.empty();
+        }
+        String hash = sha256Hex(rawToken.trim());
+        return AppHibernate.fromTransaction(session -> {
+            Optional<ApiToken> found = session.createQuery("from ApiToken where tokenHash = :hash", ApiToken.class)
+                    .setParameter("hash", hash)
+                    .uniqueResultOptional();
+            if (found.isEmpty()) {
+                return Optional.empty();
+            }
+            ApiToken token = found.get();
+            token.setLastUsedAt(Instant.now());
+            return Optional.of(token.getAccount());
+        });
+    }
+
+    public static boolean revokeApiToken(int tokenId) {
+        return AppHibernate.fromTransaction(session -> {
+            ApiToken token = session.get(ApiToken.class, tokenId);
+            if (token == null) {
+                return false;
+            }
+            session.remove(token);
+            return true;
+        });
+    }
+
+    public static boolean isApiPublicReadEnabled() {
+        return AppHibernate.fromTransaction(session -> {
+            AppSettings settings = session.get(AppSettings.class, AppSettings.SINGLETON_ID);
+            return settings != null && settings.isApiPublicRead();
+        });
+    }
+
+    public static boolean setApiPublicReadEnabled(boolean enabled) {
+        return AppHibernate.fromTransaction(session -> {
+            AppSettings settings = session.get(AppSettings.class, AppSettings.SINGLETON_ID);
+            if (settings == null) {
+                settings = new AppSettings(enabled);
+                session.persist(settings);
+            } else {
+                settings.setApiPublicRead(enabled);
+            }
+            session.flush();
+            return settings.isApiPublicRead();
         });
     }
 

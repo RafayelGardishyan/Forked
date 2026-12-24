@@ -42,6 +42,8 @@ services:
       SITE_FOOTER_TEXT: ${SITE_FOOTER_TEXT:-}
       SITE_FOOTER_URL: ${SITE_FOOTER_URL:-}
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+      API_CORS_ORIGINS: ${API_CORS_ORIGINS:-none}
+      API_PUBLIC_READ: ${API_PUBLIC_READ:-false}
 
 volumes:
   recipes_pgdata:

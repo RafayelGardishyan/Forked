@@ -7,9 +7,12 @@
 
 package forked;
 
+import forked.handlers.ApiDtos.ErrorResponse;
+import forked.handlers.ApiV1Handler;
 import forked.handlers.AuthHandler;
 import forked.handlers.RecipeHandler;
 import forked.security.AccessControl;
+import forked.security.ApiCors;
 import forked.security.PasskeyService;
 import gg.jte.ContentType;
 import gg.jte.TemplateEngine;
@@ -19,6 +22,7 @@ import io.javalin.http.BadRequestResponse;
 import io.javalin.http.ForbiddenResponse;
 import io.javalin.http.HttpStatus;
 import io.javalin.http.NotFoundResponse;
+import io.javalin.http.UnauthorizedResponse;
 import io.javalin.http.staticfiles.Location;
 import io.javalin.rendering.template.JavalinJte;
 import lombok.extern.slf4j.Slf4j;
@@ -63,10 +67,22 @@ public final class JavalinApp {
             Integer publicPort,
             Integer editorPort
     ) {
+        return create(accessControl, passkeyService, publicPort, editorPort, ApiCors.fromEnv());
+    }
+
+    public static Javalin create(
+            AccessControl accessControl,
+            PasskeyService passkeyService,
+            Integer publicPort,
+            Integer editorPort,
+            ApiCors apiCors
+    ) {
         RecipeHandler recipeHandler = new RecipeHandler(accessControl);
+        ApiV1Handler apiV1Handler = new ApiV1Handler(accessControl);
         AuthHandler authHandler = new AuthHandler(accessControl, passkeyService);
         TemplateEngine templateEngine = createTemplateEngine();
         String loginPath = accessControl.loginPath();
+        ApiCors effectiveCors = apiCors != null ? apiCors : ApiCors.fromEnv();
 
         Javalin app = Javalin.create(config -> {
             config.staticFiles.add("/public", Location.CLASSPATH);
@@ -103,19 +119,33 @@ public final class JavalinApp {
                     post("/login/options", authHandler::loginOptions);
                     post("/login/verify", authHandler::loginVerify);
                     post("/logout", authHandler::logout);
+                    path("/api", () -> {
+                        put("/settings", authHandler::updateApiSettings);
+                        post("/tokens", authHandler::createApiToken);
+                        delete("/tokens/{id}", authHandler::revokeApiToken);
+                    });
                 });
 
-                path("/api", () -> {
-                    get("/health", recipeHandler::health);
+                path("/internal", () -> {
                     get("/ingredients", recipeHandler::listGlobalIngredientsJson);
+                });
+
+                path("/api/v1", () -> {
+                    get("/health", apiV1Handler::health);
                     path("/recipes", () -> {
-                        get(recipeHandler::listRecipesJson);
-                        post(recipeHandler::createJson);
+                        get(apiV1Handler::listRecipes);
+                        post(apiV1Handler::createRecipe);
+                        path("/{slug}", () -> {
+                            get(apiV1Handler::getRecipe);
+                            put(apiV1Handler::updateRecipe);
+                            delete(apiV1Handler::deleteRecipe);
+                            get("/ingredients", apiV1Handler::getRecipeIngredients);
+                        });
                     });
                 });
 
                 path("/recipes", () -> {
-                    get(recipeHandler::listRecipesOrIndex);
+                    get(recipeHandler::indexPage);
                     post(recipeHandler::create);
 
                     get("/new", recipeHandler::newForm);
@@ -136,6 +166,9 @@ public final class JavalinApp {
                 });
             });
 
+            config.routes.before("/api/v1/*", effectiveCors::applyHeaders);
+            config.routes.options("/api/v1/*", effectiveCors::handlePreflight);
+
             // First-load setup gate: open the hidden login/setup page automatically until an owner passkey exists
             config.routes.before(ctx -> {
                 if (!accessControl.isPasskeyMode() || !"GET".equalsIgnoreCase(ctx.method().name())) {
@@ -145,6 +178,7 @@ public final class JavalinApp {
                 if (reqPath.equals(loginPath)
                         || reqPath.startsWith("/auth/")
                         || reqPath.startsWith("/api/")
+                        || reqPath.startsWith("/internal/")
                         || isStaticAssetPath(reqPath)) {
                     return;
                 }
@@ -166,12 +200,21 @@ public final class JavalinApp {
                 ctx.header("Referrer-Policy", "same-origin");
             });
 
+            config.routes.exception(UnauthorizedResponse.class, (err, ctx) -> {
+                ctx.status(HttpStatus.UNAUTHORIZED);
+                if (isJsonErrorContext(ctx)) {
+                    ctx.json(ErrorResponse.simple(err.getMessage(), "UNAUTHORIZED"));
+                } else {
+                    ctx.result(err.getMessage());
+                }
+            });
+
             config.routes.exception(ForbiddenResponse.class, (err, ctx) -> {
                 ctx.status(HttpStatus.FORBIDDEN);
                 if ("true".equalsIgnoreCase(ctx.header("HX-Request"))) {
                     ctx.html("<div class=\"alert-error\" role=\"alert\">" + err.getMessage() + "</div>");
-                } else if (ctx.path().startsWith("/auth/") || (ctx.header("Accept") != null && ctx.header("Accept").contains("application/json"))) {
-                    ctx.json(Map.of("error", err.getMessage()));
+                } else if (isJsonErrorContext(ctx)) {
+                    ctx.json(ErrorResponse.simple(err.getMessage(), "FORBIDDEN"));
                 } else {
                     ctx.result(err.getMessage());
                 }
@@ -179,30 +222,35 @@ public final class JavalinApp {
 
             config.routes.exception(BadRequestResponse.class, (err, ctx) -> {
                 ctx.status(HttpStatus.BAD_REQUEST);
-                if (ctx.path().startsWith("/auth/") || (ctx.header("Accept") != null && ctx.header("Accept").contains("application/json"))) {
-                    ctx.json(Map.of("error", err.getMessage()));
+                if (isJsonErrorContext(ctx)) {
+                    ctx.json(ErrorResponse.simple(err.getMessage(), "BAD_REQUEST"));
                 } else {
                     ctx.result(err.getMessage());
                 }
             });
 
-            config.routes.exception(NotFoundResponse.class, (err, ctx) -> renderNotFound(ctx, err.getMessage()));
+            config.routes.exception(NotFoundResponse.class, (err, ctx) -> renderNotFound(ctx, err.getMessage(), effectiveCors));
             config.routes.exception(Exception.class, (err, ctx) -> renderServerError(ctx, err));
-            config.routes.error(404, ctx -> renderNotFound(ctx, "Not found"));
+            config.routes.error(404, ctx -> renderNotFound(ctx, "Not found", effectiveCors));
         });
 
         return app;
+    }
+
+    private static boolean isJsonErrorContext(io.javalin.http.Context ctx) {
+        String accept = ctx.header("Accept");
+        return ctx.path().startsWith("/api/")
+                || ctx.path().startsWith("/auth/")
+                || ctx.path().startsWith("/internal/")
+                || (accept != null && accept.contains("application/json"));
     }
 
     private static void renderServerError(io.javalin.http.Context ctx, Exception err) {
         log.error("Unhandled server error on {} {}", ctx.method(), ctx.path(), err);
         ctx.status(HttpStatus.INTERNAL_SERVER_ERROR);
         String message = friendlyServerErrorMessage(err);
-        String accept = ctx.header("Accept");
-        if (ctx.path().startsWith("/api/")
-                || ctx.path().startsWith("/auth/")
-                || (accept != null && accept.contains("application/json"))) {
-            ctx.json(Map.of("error", message));
+        if (isJsonErrorContext(ctx)) {
+            ctx.json(ErrorResponse.simple(message, "INTERNAL_ERROR"));
             return;
         }
         ctx.result(message);
@@ -223,13 +271,13 @@ public final class JavalinApp {
         return "Unexpected server error. Please try again or check the server logs.";
     }
 
-    private static void renderNotFound(io.javalin.http.Context ctx, String message) {
+    private static void renderNotFound(io.javalin.http.Context ctx, String message, ApiCors apiCors) {
         ctx.status(HttpStatus.NOT_FOUND);
-        String accept = ctx.header("Accept");
-        if (ctx.path().startsWith("/api/")
-                || ctx.path().startsWith("/auth/")
-                || (accept != null && accept.contains("application/json"))) {
-            ctx.json(Map.of("error", message != null ? message : "Not found"));
+        if (ctx.path().startsWith("/api/v1/")) {
+            apiCors.applyHeaders(ctx);
+        }
+        if (isJsonErrorContext(ctx)) {
+            ctx.json(ErrorResponse.simple(message != null ? message : "Not found", "NOT_FOUND"));
             return;
         }
         String siteTitle = envOrDefault("SITE_TITLE", "Recipes");

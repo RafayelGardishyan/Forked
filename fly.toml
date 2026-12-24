@@ -28,7 +28,7 @@ primary_region = "fra"
     timeout = "5s"
     grace_period = "15s"
     method = "GET"
-    path = "/api/health"
+    path = "/api/v1/health"
 
 [[vm]]
   memory = "512mb"

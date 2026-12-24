@@ -42,6 +42,7 @@ It is built with Java 21, Javalin, Hibernate, PostgreSQL, JTE, and HTMX. Recipes
 - **Two flexible authentication modes:**
   - **Passkey login (default):** First-load setup automatically opens the hidden login page until you register your owner passkey. Afterward, public pages contain no login link and reject all write requests.
   - **Separate editor port (`EDITOR_PORT`):** Optionally disable login altogether and expose `PORT` (`8080`) as strictly public read-only while serving the full editable UI on a second port (`EDITOR_PORT`, e.g. `8081`) behind your VPN, Tailscale, LAN, or reverse-proxy auth.
+- **Private-by-default REST API (`/api/v1`):** Clean JSON API for reading, scaling, creating, updating, and deleting recipes—ideal for iOS Shortcuts, meal-planning scripts, or AI/MCP workflows. Private by default with personal Bearer tokens and an optional public-read toggle tucked under the **API** tab on the Account page. See [docs/api.md](docs/api.md).
 
 ## Quick Start (`docker compose up`)
 
@@ -184,6 +185,8 @@ docker compose up -d
 | `SITE_FOOTER_TEXT` | *(empty)* | Optional copyright/footer text shown at the bottom of pages |
 | `SITE_FOOTER_URL` | *(empty)* | Optional URL wrapping `SITE_FOOTER_TEXT` |
 | `PUBLIC_BASE_URL` | *(empty)* | Optional base URL printed in the bottom-right corner of printed recipes |
+| `API_CORS_ORIGINS` | `none` | CORS policy for `/api/v1/*`: `none` (same-origin only), `*`, or comma-separated allowed origins |
+| `API_PUBLIC_READ` | `false` | In split-port mode (`EDITOR_PORT`), allow unauthenticated `GET` access to `/api/v1/recipes*` on `PORT` (Passkey mode uses the Account &rarr; API toggle) |
 
 ## Local Development (Without Building a Docker Image)
 
@@ -219,7 +222,8 @@ The HTML coverage report is written to `build/reports/jacoco/test/html/index.htm
 - **Single-owner model:** Once the first passkey is registered, public registration endpoints return `403 Forbidden`. Additional passkeys can only be registered while authenticated.
 - **Session security:** Session cookies are 256-bit random tokens stored as SHA-256 hashes in PostgreSQL (`auth_sessions`) with `HttpOnly`, `SameSite=Lax`, 30-day expiry, and `Secure` automatically enabled over HTTPS.
 - **HTTP headers:** Responses include `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and `Referrer-Policy: same-origin`.
-- **Health endpoint:** `GET /api/health` returns `{"status":"ok","canEdit":false}` for container and reverse-proxy health checks.
+- **Health endpoint:** `GET /api/v1/health` returns `{"status":"ok","canEdit":false}` for container and reverse-proxy health checks.
+- **REST API security:** `/api/v1/recipes*` is private by default. Personal API tokens (`fk_...`) are stored as SHA-256 hashes in `api_tokens` and scoped strictly to `/api/v1/*`—they cannot register passkeys or manage tokens/settings. See [docs/api.md](docs/api.md) for the full API reference.
 
 ## License
 
