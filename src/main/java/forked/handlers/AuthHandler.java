@@ -37,11 +37,12 @@ public class AuthHandler {
             String loginPath,
             String activeTab,
             boolean apiPublicRead,
+            boolean mcpEnabled,
             List<ApiToken> apiTokens
     ) {}
 
     public record RegisterOptionsRequest(String username, String displayName, String label) {}
-    public record ApiSettingsRequest(boolean publicRead) {}
+    public record ApiSettingsRequest(Boolean publicRead, Boolean mcpEnabled) {}
     public record CreateApiTokenRequest(String label) {}
     public record CreatedApiTokenResponse(Integer id, String label, String prefix, String token, String createdAt) {}
 
@@ -67,6 +68,7 @@ public class AuthHandler {
         String requestedTab = ctx.queryParam("tab");
         String activeTab = signedIn && "api".equalsIgnoreCase(requestedTab) ? "api" : "account";
         boolean apiPublicRead = signedIn && AuthRepository.isApiPublicReadEnabled();
+        boolean mcpEnabled = signedIn && accessControl.isMcpEnabled();
         List<ApiToken> apiTokens = signedIn ? AuthRepository.findAllApiTokens() : List.of();
         var model = new LoginPageModel(
                 hasAccount,
@@ -76,6 +78,7 @@ public class AuthHandler {
                 accessControl.loginPath(),
                 activeTab,
                 apiPublicRead,
+                mcpEnabled,
                 apiTokens
         );
         ctx.render("login.jte", Map.of("auth", model));
@@ -145,7 +148,7 @@ public class AuthHandler {
     }
 
     /**
-     * {@code PUT /auth/api/settings} &mdash; Toggles public read access for {@code /api/v1/recipes*}.
+     * {@code PUT /auth/api/settings} &mdash; Updates API access toggles ({@code publicRead}, {@code mcpEnabled}).
      * Requires an active Passkey session cookie (Bearer tokens are rejected).
      */
     public void updateApiSettings(Context ctx) {
@@ -156,8 +159,16 @@ public class AuthHandler {
         } catch (Exception e) {
             throw new BadRequestResponse("Invalid JSON request body.");
         }
-        boolean updated = AuthRepository.setApiPublicReadEnabled(req.publicRead());
-        ctx.json(Map.of("publicRead", updated));
+        boolean publicRead = req.publicRead() != null
+                ? AuthRepository.setApiPublicReadEnabled(req.publicRead())
+                : AuthRepository.isApiPublicReadEnabled();
+        boolean mcpEnabled = req.mcpEnabled() != null
+                ? AuthRepository.setMcpEnabled(req.mcpEnabled())
+                : accessControl.isMcpEnabled();
+        ctx.json(Map.of(
+                "publicRead", publicRead,
+                "mcpEnabled", mcpEnabled
+        ));
     }
 
     /**

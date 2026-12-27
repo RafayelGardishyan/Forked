@@ -1,6 +1,11 @@
 # Forked REST API (`v1`)
 
-Forked provides a minimal JSON REST API under `/api/v1` for programmatic access to your recipe book (iOS Shortcuts, meal planners, home-lab automations, or LLM/MCP tools).
+Forked provides a minimal JSON REST API under `/api/v1` for programmatic access to your recipe book (iOS Shortcuts, meal planners, home-lab automations, or AI agents).
+
+- **Interactive Swagger UI:** `GET /api/v1/docs` (self-hosted, no external CDN)
+- **OpenAPI 3.1 Specification:** `GET /api/v1/openapi.json`
+- **AI Agent Guide (`llms.txt`):** `GET /llms.txt` (alias: `GET /llm.txt`, source in [docs/agent-guide.md](agent-guide.md))
+- **Optional Built-in MCP Server:** `POST /mcp` (disabled by default; enable in **Account &rarr; API** or with `MCP_ENABLED=true`)
 
 ---
 
@@ -261,6 +266,23 @@ Units can be supplied either as the canonical enum name (case-insensitive) or as
 | **Spoons & pinches** | `TEASPOONS`, `TABLESPOONS`, `PINCHES` | `tsp`, `tbsp`, `pinch`, `pinches` |
 | **Culinary counts** | `PIECES`, `CLOVES`, `SLICES`, `SPRIGS`, `BUNCHES`, `LEAVES`, `CANS`, `PACKETS`, `DROPS` | `pc`, `pcs`, `clove`, `cloves`, `slice`, `slices`, `sprig`, `sprigs`, `bunch`, `bunches`, `leaf`, `leaves`, `can`, `cans`, `packet`, `packets`, `drop`, `drops` |
 | **Free-form text** | `TEXT` | *(use `amountText`, e.g. `"to taste"`)* |
+
+---
+
+## Optional Built-in MCP Server (`/mcp`)
+
+Forked includes an optional stateless **Streamable HTTP MCP** server at `POST /mcp`. It is **disabled by default** (`404 Not Found`) until explicitly enabled:
+
+- **Passkey mode:** Toggle **Enable built-in MCP server** under **Account &rarr; API** (`/login?tab=api`), or set `MCP_ENABLED=true`.
+- **Split-port / Demo mode:** Set `MCP_ENABLED=true`.
+
+### Authentication (Passkey OAuth 2.1 + Bearer Tokens)
+- **Passkey login via OAuth 2.1 (PKCE + Dynamic Client Registration):** Standard MCP clients automatically discover `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server`, open `/oauth/authorize` in your browser, let you sign in with your Passkey and click **Approve**, and receive a revocable personal `fk_...` token labeled `MCP: <client name>` under **Account &rarr; API**.
+- **Direct Bearer token:** Clients can also pass `Authorization: Bearer fk_...` directly to `POST /mcp`.
+
+### Tools & Resources
+- **Tools:** `list_recipes`, `get_recipe`, `get_recipe_ingredients`, `create_recipe`, `update_recipe`, `delete_recipe`
+- **Resources:** `forked://guide`, `forked://recipes`, `forked://recipes/{slug}`
 
 ---
 

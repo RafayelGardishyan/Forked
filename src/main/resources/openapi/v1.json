@@ -1,0 +1,567 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Forked Recipe Book API",
+    "version": "1.0.0",
+    "description": "Self-hosted personal recipe book REST API (`/api/v1`).\n\n### Authentication\nAPI access is **private by default**. Authenticate using a personal Bearer token (`Authorization: Bearer fk_...`) generated under **Account → API** (`/login?tab=api`), or an active Passkey session cookie. When public read access is enabled, `GET /api/v1/recipes*` endpoints are readable without a token while writes remain protected.\n\n### AI Agents & MCP\n- **Agent Guide (`llms.txt`):** [`/llms.txt`](/llms.txt) (also available at [`/llm.txt`](/llm.txt))\n- **Optional MCP Server:** Streamable HTTP endpoint at `/mcp` (disabled by default; enable in **Account → API** or via `MCP_ENABLED=true`). Supports Passkey OAuth 2.1 login and Bearer tokens.",
+    "license": {
+      "name": "MIT",
+      "identifier": "MIT"
+    }
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Current Forked instance"
+    }
+  ],
+  "tags": [
+    {
+      "name": "System",
+      "description": "Health and liveness checks"
+    },
+    {
+      "name": "Recipes",
+      "description": "Read, scale, create, update, and delete recipes and recipe variants"
+    }
+  ],
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "operationId": "getHealth",
+        "tags": ["System"],
+        "summary": "Health check",
+        "description": "Always-public liveness check returning server health and whether the current request has edit permission.",
+        "responses": {
+          "200": {
+            "description": "Server is healthy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                },
+                "example": {
+                  "status": "ok",
+                  "canEdit": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/recipes": {
+      "get": {
+        "operationId": "listRecipes",
+        "tags": ["Recipes"],
+        "summary": "List or search recipes",
+        "description": "Returns recipes sorted alphabetically by name. Use `q` for substring search across recipe names and ingredient names, `letter` for A-Z index filtering, and `full=true` to include full ingredients and steps.",
+        "security": [
+          { "bearerAuth": [] },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Case-insensitive substring search across recipe names and ingredient names.",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "letter",
+            "in": "query",
+            "required": false,
+            "description": "Single A-Z letter filter matching the notebook index.",
+            "schema": { "type": "string", "minLength": 1, "maxLength": 1, "pattern": "^[A-Za-z]$" }
+          },
+          {
+            "name": "full",
+            "in": "query",
+            "required": false,
+            "description": "When `true`, returns full recipe objects (`RecipeDetail`) instead of compact summaries (`RecipeSummary`).",
+            "schema": { "type": "boolean", "default": false }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching recipes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeListResponse"
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      },
+      "post": {
+        "operationId": "createRecipe",
+        "tags": ["Recipes"],
+        "summary": "Create a recipe or variant",
+        "description": "Creates a new recipe. To create a variant under an existing recipe group, use the same `name` and set `variant`. Step text automatically normalizes temperature shorthand (`190C` → `190°C`, `350F` → `350°F`).",
+        "security": [
+          { "bearerAuth": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipeWriteRequest"
+              },
+              "example": {
+                "name": "Apple Galette",
+                "variant": "Spiced Pear",
+                "basePortions": 6,
+                "portionType": "PORTION",
+                "ingredients": [
+                  { "type": "section", "title": "For the dough" },
+                  { "type": "item", "name": "All-Purpose Flour", "amount": 180, "unit": "g" },
+                  { "type": "item", "name": "Salt", "unit": "TEXT", "amountText": "to taste" }
+                ],
+                "steps": [
+                  { "type": "section", "text": "Baking" },
+                  { "type": "step", "text": "Preheat the oven to 190C and mix the @All-Purpose Flour and @Salt." },
+                  { "type": "paragraph", "text": "Keeps for 2 days at room temperature." }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Recipe created",
+            "headers": {
+              "Location": {
+                "description": "Relative URL of the created recipe resource",
+                "schema": { "type": "string", "example": "/api/v1/recipes/apple-galette-spiced-pear" }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeDetail"
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/DemoLimitReached" },
+          "422": { "$ref": "#/components/responses/ValidationError" }
+        }
+      }
+    },
+    "/api/v1/recipes/{slug}": {
+      "parameters": [
+        {
+          "name": "slug",
+          "in": "path",
+          "required": true,
+          "description": "Recipe URL slug (e.g. `apple-galette`) or numeric ID.",
+          "schema": { "type": "string" }
+        }
+      ],
+      "get": {
+        "operationId": "getRecipe",
+        "tags": ["Recipes"],
+        "summary": "Get a recipe by slug or ID",
+        "description": "Returns full recipe details including ingredients and steps. Pass optional `portions` (1–500) to compute `scaledAmount` for numeric ingredients.",
+        "security": [
+          { "bearerAuth": [] },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "portions",
+            "in": "query",
+            "required": false,
+            "description": "Target yield (1–500) used to scale numeric ingredient amounts.",
+            "schema": { "type": "integer", "minimum": 1, "maximum": 500 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Full recipe payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeDetail"
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "put": {
+        "operationId": "updateRecipe",
+        "tags": ["Recipes"],
+        "summary": "Replace an existing recipe",
+        "description": "Replaces an existing recipe (resolved by slug or numeric ID) in full. If `name` or `variant` changes, the regenerated `slug` is returned in the response.",
+        "security": [
+          { "bearerAuth": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipeWriteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recipe updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeDetail"
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "422": { "$ref": "#/components/responses/ValidationError" }
+        }
+      },
+      "delete": {
+        "operationId": "deleteRecipe",
+        "tags": ["Recipes"],
+        "summary": "Delete a recipe",
+        "description": "Permanently deletes a recipe by slug or numeric ID.",
+        "security": [
+          { "bearerAuth": [] }
+        ],
+        "responses": {
+          "204": {
+            "description": "Recipe deleted"
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/v1/recipes/{slug}/ingredients": {
+      "parameters": [
+        {
+          "name": "slug",
+          "in": "path",
+          "required": true,
+          "description": "Recipe URL slug or numeric ID.",
+          "schema": { "type": "string" }
+        }
+      ],
+      "get": {
+        "operationId": "getRecipeIngredients",
+        "tags": ["Recipes"],
+        "summary": "Get recipe ingredients (optionally scaled)",
+        "description": "Returns only the ingredient list and yield metadata for a single recipe. Supports optional `?portions=N` scaling (1–500).",
+        "security": [
+          { "bearerAuth": [] },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "portions",
+            "in": "query",
+            "required": false,
+            "description": "Target yield (1–500) used to scale numeric ingredient amounts.",
+            "schema": { "type": "integer", "minimum": 1, "maximum": 500 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ingredient list and yield metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeIngredientsResponse"
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "fk_...",
+        "description": "Personal API token generated under Account → API (`/login?tab=api`), sent as `Authorization: Bearer fk_...`."
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Malformed JSON body or invalid query parameter",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "example": { "error": "Invalid JSON request body.", "code": "BAD_REQUEST" }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Missing or invalid Bearer token",
+        "headers": {
+          "WWW-Authenticate": {
+            "schema": { "type": "string", "example": "Bearer" }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "example": { "error": "API authentication required. Provide an Authorization: Bearer token.", "code": "UNAUTHORIZED" }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Forbidden by deployment mode or access policy",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "example": { "error": "Read-only mode: editing is only enabled on the editor port.", "code": "FORBIDDEN" }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Resource not found",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "example": { "error": "Recipe not found", "code": "NOT_FOUND" }
+          }
+        }
+      },
+      "DemoLimitReached": {
+        "description": "Demo mode recipe cap reached",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "example": { "error": "Demo limit reached (50 recipes).", "code": "DEMO_LIMIT_REACHED" }
+          }
+        }
+      },
+      "ValidationError": {
+        "description": "Semantic validation failed",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "example": {
+              "error": "Validation failed",
+              "code": "VALIDATION_ERROR",
+              "details": [
+                { "field": "ingredients[1].amount", "message": "Amount must be greater than zero." }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "HealthResponse": {
+        "type": "object",
+        "required": ["status", "canEdit"],
+        "properties": {
+          "status": { "type": "string", "example": "ok" },
+          "canEdit": { "type": "boolean", "example": false }
+        }
+      },
+      "PortionType": {
+        "type": "string",
+        "enum": ["PORTION", "PIECE"],
+        "default": "PORTION"
+      },
+      "Unit": {
+        "type": "string",
+        "description": "Canonical unit enum code. On write requests, singular/plural symbols (such as `g`, `ml`, `tbsp`, `cup`, `cups`, `pcs`) are also accepted.",
+        "enum": [
+          "GRAMS", "KILOGRAMS",
+          "MILLILITERS", "CENTILITERS", "DECILITERS", "LITERS",
+          "OUNCES", "POUNDS",
+          "FLUID_OUNCES", "CUPS", "PINTS", "QUARTS", "GALLONS",
+          "TEASPOONS", "TABLESPOONS", "PINCHES",
+          "PIECES", "CLOVES", "SLICES", "SPRIGS", "BUNCHES", "LEAVES", "CANS", "PACKETS", "DROPS",
+          "TEXT"
+        ]
+      },
+      "RecipeSummary": {
+        "type": "object",
+        "required": ["id", "slug", "name", "basePortions", "portionType", "url"],
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "slug": { "type": "string", "example": "apple-galette" },
+          "name": { "type": "string", "example": "Apple Galette" },
+          "variant": { "type": ["string", "null"], "example": null },
+          "basePortions": { "type": "integer", "minimum": 1, "maximum": 500, "example": 6 },
+          "portionType": { "$ref": "#/components/schemas/PortionType" },
+          "url": { "type": "string", "example": "/recipes/apple-galette" }
+        }
+      },
+      "RecipeListResponse": {
+        "type": "object",
+        "required": ["recipes", "total"],
+        "properties": {
+          "recipes": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                { "$ref": "#/components/schemas/RecipeSummary" },
+                { "$ref": "#/components/schemas/RecipeDetail" }
+              ]
+            }
+          },
+          "total": { "type": "integer", "example": 2 }
+        }
+      },
+      "IngredientDto": {
+        "type": "object",
+        "required": ["type"],
+        "description": "Either a section heading (`type: \"section\"` with `title`) or an ingredient (`type: \"item\"` with `name`, `unit`, and either `amount`/`unitSymbol`/`scaledAmount` or `amountText` for `unit: \"TEXT\"`).",
+        "properties": {
+          "type": { "type": "string", "enum": ["item", "section"] },
+          "title": { "type": "string", "example": "For the dough" },
+          "name": { "type": "string", "example": "All-Purpose Flour" },
+          "amount": { "type": "number", "example": 180 },
+          "scaledAmount": { "type": "number", "example": 270 },
+          "unit": { "$ref": "#/components/schemas/Unit" },
+          "unitSymbol": { "type": "string", "example": "g" },
+          "amountText": { "type": "string", "example": "to taste" }
+        }
+      },
+      "StepDto": {
+        "type": "object",
+        "required": ["type", "text"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["step", "paragraph", "section"],
+            "description": "`step` = numbered step, `paragraph` = unnumbered intro/outro note, `section` = preparation subheading."
+          },
+          "text": { "type": "string", "example": "Mix the @All-Purpose Flour and @Salt in a large bowl." }
+        }
+      },
+      "RecipeDetail": {
+        "type": "object",
+        "required": ["id", "slug", "name", "basePortions", "portions", "portionType", "url", "ingredients", "steps"],
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "slug": { "type": "string", "example": "apple-galette" },
+          "name": { "type": "string", "example": "Apple Galette" },
+          "variant": { "type": ["string", "null"], "example": null },
+          "basePortions": { "type": "integer", "minimum": 1, "maximum": 500, "example": 6 },
+          "portions": { "type": "integer", "minimum": 1, "maximum": 500, "example": 6 },
+          "portionType": { "$ref": "#/components/schemas/PortionType" },
+          "url": { "type": "string", "example": "/recipes/apple-galette" },
+          "ingredients": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/IngredientDto" }
+          },
+          "steps": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/StepDto" }
+          }
+        }
+      },
+      "RecipeIngredientsResponse": {
+        "type": "object",
+        "required": ["id", "slug", "name", "basePortions", "portions", "portionType", "ingredients"],
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "slug": { "type": "string", "example": "apple-galette" },
+          "name": { "type": "string", "example": "Apple Galette" },
+          "variant": { "type": ["string", "null"], "example": null },
+          "basePortions": { "type": "integer", "minimum": 1, "maximum": 500, "example": 6 },
+          "portions": { "type": "integer", "minimum": 1, "maximum": 500, "example": 12 },
+          "portionType": { "$ref": "#/components/schemas/PortionType" },
+          "ingredients": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/IngredientDto" }
+          }
+        }
+      },
+      "RecipeWriteRequest": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "example": "Apple Galette" },
+          "variant": { "type": ["string", "null"], "description": "Optional variant label grouped under `name`.", "example": "Spiced Pear" },
+          "basePortions": { "type": "integer", "minimum": 1, "maximum": 500, "default": 2, "example": 6 },
+          "portionType": { "$ref": "#/components/schemas/PortionType" },
+          "ingredients": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/IngredientInput" }
+          },
+          "steps": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/StepInput" }
+          }
+        }
+      },
+      "IngredientInput": {
+        "type": "object",
+        "description": "Use `type: \"section\"` with `title`, or `type: \"item\"` (default) with `name`, `unit`, and `amount` (or `amountText` for `TEXT`).",
+        "properties": {
+          "type": { "type": "string", "enum": ["item", "section"], "default": "item" },
+          "title": { "type": "string", "description": "Required when `type` is `section`." },
+          "name": { "type": "string", "description": "Required when `type` is `item`." },
+          "amount": { "type": "number", "exclusiveMinimum": 0, "description": "Required for all numeric units." },
+          "unit": { "type": "string", "default": "GRAMS", "description": "Canonical Unit enum name or symbol (e.g. `GRAMS`, `g`, `ml`, `tbsp`, `cup`, `pcs`, `TEXT`)." },
+          "amountText": { "type": "string", "description": "Free-form quantity text when `unit` is `TEXT` (e.g. `to taste`)." }
+        }
+      },
+      "StepInput": {
+        "type": "object",
+        "required": ["text"],
+        "properties": {
+          "type": { "type": "string", "enum": ["step", "paragraph", "section"], "default": "step" },
+          "text": { "type": "string", "minLength": 1, "maxLength": 1000, "description": "Step, paragraph, or section text. Supports `@Ingredient Name` mentions and `190C`/`350F` temperature shorthand." }
+        }
+      },
+      "FieldError": {
+        "type": "object",
+        "required": ["field", "message"],
+        "properties": {
+          "field": { "type": "string", "example": "ingredients[1].amount" },
+          "message": { "type": "string", "example": "Amount must be greater than zero." }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "required": ["error", "code"],
+        "properties": {
+          "error": { "type": "string" },
+          "code": {
+            "type": "string",
+            "enum": ["BAD_REQUEST", "UNAUTHORIZED", "FORBIDDEN", "NOT_FOUND", "DEMO_LIMIT_REACHED", "VALIDATION_ERROR", "INTERNAL_ERROR"]
+          },
+          "details": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/FieldError" }
+          }
+        }
+      }
+    }
+  }
+}

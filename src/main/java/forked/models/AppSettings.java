@@ -33,8 +33,24 @@ public class AppSettings {
     @Column(name = "api_public_read", nullable = false)
     private boolean apiPublicRead;
 
+    @Column(name = "mcp_enabled")
+    private Boolean mcpEnabled = Boolean.FALSE;
+
     public AppSettings(boolean apiPublicRead) {
+        this(apiPublicRead, false);
+    }
+
+    public AppSettings(boolean apiPublicRead, boolean mcpEnabled) {
         this.id = SINGLETON_ID;
         this.apiPublicRead = apiPublicRead;
+        this.mcpEnabled = mcpEnabled;
+    }
+
+    public boolean isMcpEnabled() {
+        return Boolean.TRUE.equals(mcpEnabled);
+    }
+
+    public void setMcpEnabled(boolean mcpEnabled) {
+        this.mcpEnabled = mcpEnabled;
     }
 }

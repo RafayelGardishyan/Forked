@@ -9,6 +9,7 @@ package forked;
 
 import forked.models.Ingredient;
 import forked.models.IngredientItem;
+import forked.models.IngredientMatcher;
 import forked.models.Recipe;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
@@ -33,8 +34,33 @@ public final class RecipeRepository {
             if (searchQuery == null || searchQuery.isBlank()) {
                 return RecipeQueries_.getAllRecipes(session);
             }
-            return RecipeQueries_.searchRecipes(session, "%" + searchQuery.trim() + "%");
+            String trimmed = searchQuery.trim();
+            List<Recipe> directMatches = RecipeQueries_.searchRecipes(session, "%" + trimmed + "%");
+            String canonicalQuery = IngredientMatcher.canonicalKey(trimmed);
+            if (canonicalQuery.isEmpty()) {
+                return directMatches;
+            }
+            Set<Integer> matchedIds = new HashSet<>();
+            for (Recipe r : directMatches) {
+                matchedIds.add(r.getId());
+            }
+            List<Recipe> all = RecipeQueries_.getAllRecipes(session);
+            return all.stream()
+                    .filter(r -> matchedIds.contains(r.getId()) || matchesRecipeNormalized(r, trimmed))
+                    .toList();
         });
+    }
+
+    private static boolean matchesRecipeNormalized(Recipe recipe, String query) {
+        if (IngredientMatcher.matchesSearch(recipe.getName(), query)) {
+            return true;
+        }
+        for (IngredientItem item : recipe.getIngredientItems()) {
+            if (!item.isSectionHeader() && IngredientMatcher.matchesSearch(item.getName(), query)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static List<Ingredient> findAllGlobalIngredients() {
@@ -178,8 +204,13 @@ public final class RecipeRepository {
         }
         List<Ingredient> existingAll = RecipeQueries_.getAllIngredients(session);
         Map<String, Ingredient> byLowerName = new HashMap<>();
+        Map<String, Ingredient> byCanonicalKey = new HashMap<>();
         for (Ingredient ing : existingAll) {
             byLowerName.put(ing.getName().toLowerCase(Locale.ROOT), ing);
+            String canonical = IngredientMatcher.canonicalKey(ing.getName());
+            if (!canonical.isEmpty()) {
+                byCanonicalKey.putIfAbsent(canonical, ing);
+            }
         }
 
         for (IngredientItem item : items) {
@@ -188,7 +219,11 @@ public final class RecipeRepository {
             }
             String trimmed = item.getName().trim();
             String key = trimmed.toLowerCase(Locale.ROOT);
+            String canonical = IngredientMatcher.canonicalKey(trimmed);
             Ingredient existing = byLowerName.get(key);
+            if (existing == null && !canonical.isEmpty()) {
+                existing = byCanonicalKey.get(canonical);
+            }
             if (existing != null) {
                 if (item.getUnit() != null) {
                     existing.setDefaultUnit(item.getUnit());
@@ -197,6 +232,9 @@ public final class RecipeRepository {
                 Ingredient created = new Ingredient(trimmed, item.getUnit());
                 session.persist(created);
                 byLowerName.put(key, created);
+                if (!canonical.isEmpty()) {
+                    byCanonicalKey.putIfAbsent(canonical, created);
+                }
             }
         }
     }
