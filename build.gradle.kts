@@ -38,6 +38,7 @@ repositories {
 val javalinVersion = "7.3.0"
 val jteVersion = "3.1.16"
 val webauthn4jVersion = "0.28.5.RELEASE"
+val swaggerUiWebjarVersion = "5.36.0"
 val lombokVersion = "1.18.48"
 val postgresqlVersion = "42.7.3"
 val hibernateVersion = "7.0.0.Beta1"
@@ -54,6 +55,7 @@ dependencies {
     implementation("io.javalin:javalin-rendering-jte:$javalinVersion")
     implementation("gg.jte:jte:$jteVersion")
     implementation("com.webauthn4j:webauthn4j-core:$webauthn4jVersion")
+    implementation("org.webjars:swagger-ui:$swaggerUiWebjarVersion")
     compileOnly("org.projectlombok:lombok:$lombokVersion")
     annotationProcessor("org.projectlombok:lombok:$lombokVersion")
     implementation("org.postgresql:postgresql:$postgresqlVersion")
@@ -90,6 +92,12 @@ val generateJte = tasks.register("generateJte") {
 sourceSets {
     main {
         java.srcDir(jteGeneratedDir)
+    }
+}
+
+tasks.processResources {
+    from(layout.projectDirectory.file("docs/agent-guide.md")) {
+        into("docs")
     }
 }
 

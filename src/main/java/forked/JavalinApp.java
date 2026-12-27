@@ -7,10 +7,13 @@
 
 package forked;
 
+import forked.handlers.ApiDocsHandler;
 import forked.handlers.ApiDtos.ErrorResponse;
 import forked.handlers.ApiV1Handler;
 import forked.handlers.AuthHandler;
 import forked.handlers.RecipeHandler;
+import forked.mcp.McpHandler;
+import forked.mcp.McpOAuthHandler;
 import forked.security.AccessControl;
 import forked.security.ApiCors;
 import forked.security.PasskeyService;
@@ -77,15 +80,30 @@ public final class JavalinApp {
             Integer editorPort,
             ApiCors apiCors
     ) {
+        return create(accessControl, passkeyService, publicPort, editorPort, apiCors, ApiDocsHandler.isDocsEnabledFromEnv());
+    }
+
+    public static Javalin create(
+            AccessControl accessControl,
+            PasskeyService passkeyService,
+            Integer publicPort,
+            Integer editorPort,
+            ApiCors apiCors,
+            boolean apiDocsEnabled
+    ) {
         RecipeHandler recipeHandler = new RecipeHandler(accessControl);
         ApiV1Handler apiV1Handler = new ApiV1Handler(accessControl);
+        ApiDocsHandler apiDocsHandler = new ApiDocsHandler(apiDocsEnabled);
         AuthHandler authHandler = new AuthHandler(accessControl, passkeyService);
         TemplateEngine templateEngine = createTemplateEngine();
         String loginPath = accessControl.loginPath();
         ApiCors effectiveCors = apiCors != null ? apiCors : ApiCors.fromEnv();
+        McpHandler mcpHandler = new McpHandler(accessControl, effectiveCors);
+        McpOAuthHandler mcpOAuthHandler = new McpOAuthHandler(accessControl);
 
         Javalin app = Javalin.create(config -> {
             config.staticFiles.add("/public", Location.CLASSPATH);
+            config.staticFiles.enableWebjars();
             config.fileRenderer(new JavalinJte(templateEngine));
 
             if (editorPort != null) {
@@ -112,6 +130,8 @@ public final class JavalinApp {
             config.routes.apiBuilder(() -> {
                 get("/", recipeHandler::indexPage);
                 get(loginPath, authHandler::loginPage);
+                get("/llms.txt", apiDocsHandler::llmsTxt);
+                get("/llm.txt", apiDocsHandler::llmsTxt);
 
                 path("/auth", () -> {
                     post("/register/options", authHandler::registerOptions);
@@ -132,6 +152,8 @@ public final class JavalinApp {
 
                 path("/api/v1", () -> {
                     get("/health", apiV1Handler::health);
+                    get("/openapi.json", apiDocsHandler::openApiSpec);
+                    get("/docs", apiDocsHandler::swaggerUi);
                     path("/recipes", () -> {
                         get(apiV1Handler::listRecipes);
                         post(apiV1Handler::createRecipe);
@@ -142,6 +164,25 @@ public final class JavalinApp {
                             get("/ingredients", apiV1Handler::getRecipeIngredients);
                         });
                     });
+                });
+
+                path("/mcp", () -> {
+                    post(mcpHandler::handlePost);
+                    get(mcpHandler::handleMethodNotAllowed);
+                    delete(mcpHandler::handleMethodNotAllowed);
+                });
+
+                path("/.well-known", () -> {
+                    get("/oauth-protected-resource", mcpOAuthHandler::protectedResourceMetadata);
+                    get("/oauth-protected-resource/mcp", mcpOAuthHandler::protectedResourceMetadata);
+                    get("/oauth-authorization-server", mcpOAuthHandler::authorizationServerMetadata);
+                });
+
+                path("/oauth", () -> {
+                    post("/register", mcpOAuthHandler::registerClient);
+                    get("/authorize", mcpOAuthHandler::authorizePage);
+                    post("/authorize", mcpOAuthHandler::authorizeDecision);
+                    post("/token", mcpOAuthHandler::exchangeToken);
                 });
 
                 path("/recipes", () -> {
@@ -168,6 +209,12 @@ public final class JavalinApp {
 
             config.routes.before("/api/v1/*", effectiveCors::applyHeaders);
             config.routes.options("/api/v1/*", effectiveCors::handlePreflight);
+            config.routes.before("/mcp", effectiveCors::applyHeaders);
+            config.routes.options("/mcp", effectiveCors::handlePreflight);
+            config.routes.before("/.well-known/*", effectiveCors::applyHeaders);
+            config.routes.options("/.well-known/*", effectiveCors::handlePreflight);
+            config.routes.before("/oauth/*", effectiveCors::applyHeaders);
+            config.routes.options("/oauth/*", effectiveCors::handlePreflight);
 
             // First-load setup gate: open the hidden login/setup page automatically until an owner passkey exists
             config.routes.before(ctx -> {
@@ -176,9 +223,15 @@ public final class JavalinApp {
                 }
                 String reqPath = ctx.path();
                 if (reqPath.equals(loginPath)
+                        || reqPath.equals("/llms.txt")
+                        || reqPath.equals("/llm.txt")
+                        || reqPath.equals("/mcp")
                         || reqPath.startsWith("/auth/")
                         || reqPath.startsWith("/api/")
                         || reqPath.startsWith("/internal/")
+                        || reqPath.startsWith("/.well-known/")
+                        || reqPath.startsWith("/oauth/")
+                        || reqPath.startsWith("/webjars/")
                         || isStaticAssetPath(reqPath)) {
                     return;
                 }
@@ -239,9 +292,14 @@ public final class JavalinApp {
 
     private static boolean isJsonErrorContext(io.javalin.http.Context ctx) {
         String accept = ctx.header("Accept");
-        return ctx.path().startsWith("/api/")
-                || ctx.path().startsWith("/auth/")
-                || ctx.path().startsWith("/internal/")
+        String reqPath = ctx.path();
+        return reqPath.startsWith("/api/")
+                || reqPath.startsWith("/auth/")
+                || reqPath.startsWith("/internal/")
+                || reqPath.equals("/mcp")
+                || reqPath.startsWith("/.well-known/")
+                || reqPath.equals("/oauth/register")
+                || reqPath.equals("/oauth/token")
                 || (accept != null && accept.contains("application/json"));
     }
 

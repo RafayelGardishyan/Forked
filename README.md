@@ -42,7 +42,8 @@ It is built with Java 21, Javalin, Hibernate, PostgreSQL, JTE, and HTMX. Recipes
 - **Two flexible authentication modes:**
   - **Passkey login (default):** First-load setup automatically opens the hidden login page until you register your owner passkey. Afterward, public pages contain no login link and reject all write requests.
   - **Separate editor port (`EDITOR_PORT`):** Optionally disable login altogether and expose `PORT` (`8080`) as strictly public read-only while serving the full editable UI on a second port (`EDITOR_PORT`, e.g. `8081`) behind your VPN, Tailscale, LAN, or reverse-proxy auth.
-- **Private-by-default REST API (`/api/v1`):** Clean JSON API for reading, scaling, creating, updating, and deleting recipes—ideal for iOS Shortcuts, meal-planning scripts, or AI/MCP workflows. Private by default with personal Bearer tokens and an optional public-read toggle tucked under the **API** tab on the Account page. See [docs/api.md](docs/api.md).
+- **Private-by-default REST API (`/api/v1`) & Swagger UI:** Clean JSON API for reading, scaling, creating, updating, and deleting recipes—with self-hosted Swagger UI (`/api/v1/docs`), OpenAPI 3.1 JSON (`/api/v1/openapi.json`), and an agent-friendly guide at `/llms.txt` (and `/llm.txt`). Private by default with personal Bearer tokens and an optional public-read toggle under **Account → API**. See [docs/api.md](docs/api.md) and [docs/agent-guide.md](docs/agent-guide.md).
+- **Optional built-in MCP server (`/mcp`):** Off by default. Enable under **Account → API** (Passkey mode) or via `MCP_ENABLED=true` to connect AI assistants over Streamable HTTP—supporting both **Passkey OAuth 2.1 login** (agent opens a link, you sign in with your Passkey and approve) and personal Bearer tokens.
 
 ## Quick Start (`docker compose up`)
 
@@ -185,8 +186,10 @@ docker compose up -d
 | `SITE_FOOTER_TEXT` | *(empty)* | Optional copyright/footer text shown at the bottom of pages |
 | `SITE_FOOTER_URL` | *(empty)* | Optional URL wrapping `SITE_FOOTER_TEXT` |
 | `PUBLIC_BASE_URL` | *(empty)* | Optional base URL printed in the bottom-right corner of printed recipes |
-| `API_CORS_ORIGINS` | `none` | CORS policy for `/api/v1/*`: `none` (same-origin only), `*`, or comma-separated allowed origins |
+| `API_CORS_ORIGINS` | `none` | CORS policy for `/api/v1/*`, `/mcp`, and OAuth metadata: `none` (same-origin only), `*`, or comma-separated allowed origins |
 | `API_PUBLIC_READ` | `false` | In split-port mode (`EDITOR_PORT`), allow unauthenticated `GET` access to `/api/v1/recipes*` on `PORT` (Passkey mode uses the Account &rarr; API toggle) |
+| `API_DOCS_ENABLED` | `true` | Serve Swagger UI (`/api/v1/docs`) and OpenAPI 3.1 JSON (`/api/v1/openapi.json`); set `false` to disable |
+| `MCP_ENABLED` | `false` | Enable the optional built-in Streamable HTTP MCP server at `/mcp` (in Passkey mode, can also be toggled under Account &rarr; API) |
 
 ## Local Development (Without Building a Docker Image)
 

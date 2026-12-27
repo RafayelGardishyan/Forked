@@ -26,8 +26,8 @@ Licensed under the MIT License. See LICENSE in the project root for details.
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=PT+Serif:ital,wght@0,400;0,700;1,400&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/styles.css?v=26">
-    <script src="/passkey-auth.js?v=3" defer></script>
+    <link rel="stylesheet" href="/styles.css?v=28">
+    <script src="/passkey-auth.js?v=5" defer></script>
 </head>
 <body>
 <div id="auth-banner" class="app-error-banner" role="status" aria-live="polite" hidden>
@@ -149,30 +149,58 @@ Licensed under the MIT License. See LICENSE in the project root for details.
                 </header>
 
                 <h2 class="section-heading">Access</h2>
-                <div class="api-setting-row">
-                    <div class="api-toggle-heading">
-                        <label class="api-toggle-name" for="api-public-read-toggle">Allow public read access</label>
-                        <span class="api-info-wrap">
-                            <button type="button"
-                                    class="api-info-btn"
-                                    aria-label="About API access"
-                                    aria-describedby="api-public-read-desc">i</button>
-                            <span class="api-info-tooltip" id="api-public-read-desc" role="tooltip">
-                                @if(auth.apiPublicRead())
-                                    Public read: anyone can read recipes; writes require a token.
-                                @else
-                                    Private (default): a Bearer token is required for all recipe API requests.
-                                @endif
+                <div class="api-settings-group">
+                    <div class="api-setting-row">
+                        <div class="api-toggle-heading">
+                            <label class="api-toggle-name" for="api-public-read-toggle">Allow public read access</label>
+                            <span class="api-info-wrap">
+                                <button type="button"
+                                        class="api-info-btn"
+                                        aria-label="About API access"
+                                        aria-describedby="api-public-read-desc">i</button>
+                                <span class="api-info-tooltip" id="api-public-read-desc" role="tooltip">
+                                    @if(auth.apiPublicRead())
+                                        Public read: anyone can read recipes; writes require a token.
+                                    @else
+                                        Private (default): a Bearer token is required for all recipe API requests.
+                                    @endif
+                                </span>
                             </span>
-                        </span>
+                        </div>
+                        <label class="api-switch" for="api-public-read-toggle">
+                            <input type="checkbox"
+                                   id="api-public-read-toggle"
+                                   class="api-switch-input"
+                                   checked="${auth.apiPublicRead()}">
+                            <span class="api-switch-track" aria-hidden="true"></span>
+                        </label>
                     </div>
-                    <label class="api-switch" for="api-public-read-toggle">
-                        <input type="checkbox"
-                               id="api-public-read-toggle"
-                               class="api-switch-input"
-                               checked="${auth.apiPublicRead()}">
-                        <span class="api-switch-track" aria-hidden="true"></span>
-                    </label>
+
+                    <div class="api-setting-row">
+                        <div class="api-toggle-heading">
+                            <label class="api-toggle-name" for="api-mcp-enabled-toggle">Enable built-in MCP server</label>
+                            <span class="api-info-wrap">
+                                <button type="button"
+                                        class="api-info-btn"
+                                        aria-label="About MCP server"
+                                        aria-describedby="api-mcp-enabled-desc">i</button>
+                                <span class="api-info-tooltip" id="api-mcp-enabled-desc" role="tooltip">
+                                    @if(auth.mcpEnabled())
+                                        Enabled at /mcp. Uses Passkey login or a Bearer token.
+                                    @else
+                                        Off (default): /mcp is disabled.
+                                    @endif
+                                </span>
+                            </span>
+                        </div>
+                        <label class="api-switch" for="api-mcp-enabled-toggle">
+                            <input type="checkbox"
+                                   id="api-mcp-enabled-toggle"
+                                   class="api-switch-input"
+                                   checked="${auth.mcpEnabled()}">
+                            <span class="api-switch-track" aria-hidden="true"></span>
+                        </label>
+                    </div>
                 </div>
 
                 <h2 class="section-heading">Personal API Tokens</h2>
@@ -213,7 +241,14 @@ Licensed under the MIT License. See LICENSE in the project root for details.
                     </div>
                 </form>
 
-                <p class="api-base-url-note muted-note">Base URL: <code>/api/v1/recipes</code></p>
+                <div class="api-endpoints-note muted-note">
+                    <p class="api-base-url-note">Base URL: <code>/api/v1/recipes</code></p>
+                    <p class="api-base-url-note" id="api-mcp-endpoint-note" hidden="${!auth.mcpEnabled()}">MCP URL: <code>/mcp</code></p>
+                    <p class="api-doc-links">
+                        <a href="/api/v1/docs" target="_blank" rel="noopener">Swagger Docs</a>
+                        <a href="/llms.txt" target="_blank" rel="noopener">llms.txt</a>
+                    </p>
+                </div>
 
                 <div class="auth-account-footer">
                     <div class="auth-support">

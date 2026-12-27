@@ -36,31 +36,44 @@ public final class AccessControl {
     private final boolean demoMode;
     private final boolean splitPortMode;
     private final boolean splitPortApiPublicRead;
+    private final boolean mcpEnabledEnv;
 
     public AccessControl(String loginPath) {
-        this(loginPath, false, false, false);
+        this(loginPath, false, false, false, false);
     }
 
     public AccessControl(String loginPath, boolean demoMode) {
-        this(loginPath, demoMode, false, false);
+        this(loginPath, demoMode, false, false, false);
     }
 
     public AccessControl(String loginPath, boolean demoMode, boolean splitPortMode) {
-        this(loginPath, demoMode, splitPortMode, false);
+        this(loginPath, demoMode, splitPortMode, false, false);
     }
 
     public AccessControl(String loginPath, boolean demoMode, boolean splitPortMode, boolean splitPortApiPublicRead) {
+        this(loginPath, demoMode, splitPortMode, splitPortApiPublicRead, false);
+    }
+
+    public AccessControl(
+            String loginPath,
+            boolean demoMode,
+            boolean splitPortMode,
+            boolean splitPortApiPublicRead,
+            boolean mcpEnabledEnv
+    ) {
         this.loginPath = normalizeLoginPath(loginPath);
         this.demoMode = demoMode;
         this.splitPortMode = !demoMode && splitPortMode;
         this.splitPortApiPublicRead = this.splitPortMode && splitPortApiPublicRead;
+        this.mcpEnabledEnv = mcpEnabledEnv;
     }
 
     public static AccessControl fromEnv() {
         boolean demo = forked.DemoMode.isEnabled();
         boolean splitPort = !demo && parseOptionalEditorPort() != null;
         boolean apiPublicRead = "true".equalsIgnoreCase(System.getenv("API_PUBLIC_READ"));
-        return new AccessControl(System.getenv("LOGIN_PATH"), demo, splitPort, apiPublicRead);
+        boolean mcpEnabled = "true".equalsIgnoreCase(System.getenv("MCP_ENABLED"));
+        return new AccessControl(System.getenv("LOGIN_PATH"), demo, splitPort, apiPublicRead, mcpEnabled);
     }
 
     public static Integer parseOptionalEditorPort() {
@@ -157,6 +170,20 @@ public final class AccessControl {
             return splitPortApiPublicRead;
         }
         return AuthRepository.isApiPublicReadEnabled();
+    }
+
+    /**
+     * Returns whether the optional built-in MCP server ({@code /mcp}) is currently enabled.
+     * Disabled ({@code false}) by default in all deployment modes.
+     */
+    public boolean isMcpEnabled() {
+        if (mcpEnabledEnv) {
+            return true;
+        }
+        if (isPasskeyMode()) {
+            return AuthRepository.isMcpEnabled();
+        }
+        return false;
     }
 
     public boolean canAccessApiRead(Context ctx) {

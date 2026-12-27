@@ -44,6 +44,8 @@ services:
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
       API_CORS_ORIGINS: ${API_CORS_ORIGINS:-none}
       API_PUBLIC_READ: ${API_PUBLIC_READ:-false}
+      API_DOCS_ENABLED: ${API_DOCS_ENABLED:-true}
+      MCP_ENABLED: ${MCP_ENABLED:-false}
 
 volumes:
   recipes_pgdata:

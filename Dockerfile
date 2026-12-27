@@ -11,6 +11,7 @@ COPY gradle ./gradle
 RUN chmod +x ./gradlew && ./gradlew --no-daemon dependencies > /dev/null 2>&1 || true
 
 COPY src ./src
+COPY docs/agent-guide.md ./docs/agent-guide.md
 RUN ./gradlew --no-daemon installDist -x test
 
 FROM eclipse-temurin:21-jre-alpine

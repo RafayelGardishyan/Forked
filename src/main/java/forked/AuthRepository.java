@@ -259,6 +259,27 @@ public final class AuthRepository {
         });
     }
 
+    public static boolean isMcpEnabled() {
+        return AppHibernate.fromTransaction(session -> {
+            AppSettings settings = session.get(AppSettings.class, AppSettings.SINGLETON_ID);
+            return settings != null && settings.isMcpEnabled();
+        });
+    }
+
+    public static boolean setMcpEnabled(boolean enabled) {
+        return AppHibernate.fromTransaction(session -> {
+            AppSettings settings = session.get(AppSettings.class, AppSettings.SINGLETON_ID);
+            if (settings == null) {
+                settings = new AppSettings(false, enabled);
+                session.persist(settings);
+            } else {
+                settings.setMcpEnabled(enabled);
+            }
+            session.flush();
+            return settings.isMcpEnabled();
+        });
+    }
+
     public static String sha256Hex(String value) {
         try {
             MessageDigest md = MessageDigest.getInstance("SHA-256");

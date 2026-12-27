@@ -1507,13 +1507,22 @@ body {
 }
 
 /* API tab settings & token controls */
+.api-settings-group {
+    margin-bottom: 1.65rem;
+}
+
 .api-setting-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    margin-bottom: 1.65rem;
-    padding: 0.25rem 0;
+    padding: 0.4rem 0;
+}
+
+.api-setting-row + .api-setting-row {
+    border-top: 1px solid var(--rule);
+    margin-top: 0.25rem;
+    padding-top: 0.65rem;
 }
 
 .api-toggle-heading {
@@ -1732,9 +1741,31 @@ body {
     color: var(--ink);
 }
 
-.api-base-url-note {
+.api-endpoints-note {
     margin: 0 0 1.1rem;
+}
+
+.api-base-url-note {
+    margin: 0 0 0.35rem;
     font-size: 0.86rem;
+}
+
+.api-doc-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem;
+    margin: 0.65rem 0 0;
+    font-size: 0.78rem;
+}
+
+.api-doc-links a {
+    color: var(--ink-muted);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.api-doc-links a:hover {
+    color: var(--accent);
 }
 
 .api-base-url-note code {

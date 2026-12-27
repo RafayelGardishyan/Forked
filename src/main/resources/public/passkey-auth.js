@@ -164,7 +164,12 @@
                 label: label
             });
 
-            window.location.href = verifyRes.redirect || "/";
+            const loginBtn = document.getElementById("passkey-login-btn");
+            const customRedirect = loginBtn ? loginBtn.getAttribute("data-redirect-after-login") : null;
+            const safeRedirect = customRedirect && customRedirect.startsWith("/oauth/authorize")
+                ? customRedirect
+                : (verifyRes.redirect || "/");
+            window.location.href = safeRedirect;
         } catch (err) {
             showError(err && err.message ? err.message : "Passkey registration cancelled.");
         }
@@ -205,7 +210,12 @@
                 userHandle: assertion.response.userHandle ? bytesToB64Url(assertion.response.userHandle) : null
             });
 
-            window.location.href = verifyRes.redirect || "/";
+            const loginBtn = document.getElementById("passkey-login-btn");
+            const customRedirect = loginBtn ? loginBtn.getAttribute("data-redirect-after-login") : null;
+            const safeRedirect = customRedirect && customRedirect.startsWith("/oauth/authorize")
+                ? customRedirect
+                : (verifyRes.redirect || "/");
+            window.location.href = safeRedirect;
         } catch (err) {
             showError(err && err.message ? err.message : "Passkey sign-in failed.");
         }
@@ -219,6 +229,41 @@
         desc.textContent = enabled
             ? "Public read: anyone can read recipes; writes require a token."
             : "Private (default): a Bearer token is required for all recipe API requests.";
+    }
+
+    function updateMcpEnabledUi(enabled) {
+        const desc = document.getElementById("api-mcp-enabled-desc");
+        if (desc) {
+            desc.textContent = enabled
+                ? "Enabled at /mcp. Uses Passkey login or a Bearer token."
+                : "Off (default): /mcp is disabled.";
+        }
+        const endpointNote = document.getElementById("api-mcp-endpoint-note");
+        if (endpointNote) {
+            endpointNote.hidden = !enabled;
+        }
+    }
+
+    async function handleMcpEnabledToggle(checkbox) {
+        const target = checkbox.checked;
+        checkbox.disabled = true;
+        try {
+            const res = await requestJson("/auth/api/settings", "PUT", { mcpEnabled: target });
+            checkbox.checked = Boolean(res.mcpEnabled);
+            updateMcpEnabledUi(checkbox.checked);
+            showBanner(
+                "MCP Server Updated",
+                checkbox.checked
+                    ? "Built-in MCP server enabled at /mcp."
+                    : "Built-in MCP server disabled.",
+                false
+            );
+        } catch (err) {
+            checkbox.checked = !target;
+            showBanner("Could not update MCP setting", err && err.message ? err.message : "Request failed.", true);
+        } finally {
+            checkbox.disabled = false;
+        }
     }
 
     async function handlePublicReadToggle(checkbox) {
@@ -408,6 +453,10 @@
         const publicReadToggle = document.getElementById("api-public-read-toggle");
         if (publicReadToggle) {
             publicReadToggle.addEventListener("change", () => handlePublicReadToggle(publicReadToggle));
+        }
+        const mcpEnabledToggle = document.getElementById("api-mcp-enabled-toggle");
+        if (mcpEnabledToggle) {
+            mcpEnabledToggle.addEventListener("change", () => handleMcpEnabledToggle(mcpEnabledToggle));
         }
         const tokenForm = document.getElementById("api-token-create-form");
         if (tokenForm) {

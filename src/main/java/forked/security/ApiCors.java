@@ -24,7 +24,7 @@ public final class ApiCors {
     public static final String DEFAULT_VALUE = "none";
 
     private static final String ALLOWED_METHODS = "GET, POST, PUT, DELETE, OPTIONS";
-    private static final String ALLOWED_HEADERS = "Authorization, Content-Type, Accept";
+    private static final String ALLOWED_HEADERS = "Authorization, Content-Type, Accept, MCP-Protocol-Version";
 
     private final boolean allowAll;
     private final Set<String> allowedOrigins;
@@ -91,6 +91,30 @@ public final class ApiCors {
     public void handlePreflight(Context ctx) {
         applyHeaders(ctx);
         ctx.status(HttpStatus.NO_CONTENT);
+    }
+
+    /**
+     * Enforces MCP Streamable HTTP origin checks to mitigate DNS-rebinding attacks from browsers.
+     * Requests without an {@code Origin} header (native/CLI MCP clients) are permitted; browser requests
+     * must either match the server's own origin or be explicitly permitted by {@code API_CORS_ORIGINS}.
+     */
+    public boolean isAllowedMcpOrigin(Context ctx) {
+        String requestOrigin = ctx.header("Origin");
+        if (requestOrigin == null || requestOrigin.isBlank()) {
+            return true;
+        }
+        String normalized = normalizeOrigin(requestOrigin);
+        if (normalized.equalsIgnoreCase(normalizeOrigin(PasskeyService.resolveOrigin(ctx)))) {
+            return true;
+        }
+        String host = ctx.host();
+        if (host != null && !host.isBlank()) {
+            String requestSelfOrigin = (AccessControl.isHttpsRequest(ctx) ? "https://" : "http://") + host.trim();
+            if (normalized.equalsIgnoreCase(normalizeOrigin(requestSelfOrigin))) {
+                return true;
+            }
+        }
+        return resolveAllowedOrigin(requestOrigin) != null;
     }
 
     private static String normalizeOrigin(String origin) {
